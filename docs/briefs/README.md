@@ -1,10 +1,10 @@
 # Eval platform · briefs
 
-Arc is the platform that evaluations run on. The **subject** under test can be anything that answers a task: an Arc universe in a Pi session, a bare model, an external agent, a repository at a commit. These five briefs make that true across the backend, the desk and the keys an agent asks.
+Arc is the platform that evaluations run on. The **subject** under test can be anything that answers a task: an Arc universe in a Pi session, a bare model, an external agent, a repository at a commit. Briefs 1–5 establish this across the backend, the desk and the keys an agent asks. Brief 6 redesigns the human experience.
 
 Since 13 December 2026 the platform lives in this repository, eval-desk, on top of arc-object (see `AGENTS.md`). Paths in the briefs are paths here. A brief that needs a core change makes it in arc-object, free of evaluation terms.
 
-Each brief is one task for a fresh agent. Read `AGENTS.md` first, then your brief, then the files it names. The research under `docs/research/` and the older briefs are history. Open one only when your brief points at a specific fact in it.
+Each brief is one task for a fresh agent. Read `AGENTS.md` first, then your brief, then the files it names. The research under `docs/archive/research/` and the older briefs are history. Open one only when your brief points at a specific fact in it.
 
 ## Research
 
@@ -14,7 +14,7 @@ Each brief is one task for a fresh agent. Read `AGENTS.md` first, then your brie
 
 ```
 1 Subjects and one execution path ─┐
-                                   ├─> 3 Judgements ─> 2 Evidence integrity ─> 5 orchestrator: 5a + 5b ─> 5c
+                                   ├─> 3 Judgements ─> 2 Evidence integrity ─> 5 orchestrator: 5a + 5b ─> 5c ─> 6 UI redesign
 4 Analysis ────────────────────────┘
 ```
 
@@ -24,10 +24,11 @@ Each brief is one task for a fresh agent. Read `AGENTS.md` first, then your brie
 | [4 · Analysis](04-analysis.md) | done | `keys/experiment`, `keys/observation`, `src/desk/read.py`, `src/desk/trace.py`, `src/ui/workspace.js`, `src/ui/views.js`, `trials/desk`, `trials/browser`, `test/composition.test.ts`, `test/desk.test.ts` |
 | [2 · Evidence integrity](02-integrity.md) | done | `src/evaluation`, `keys/evaluationRun`, `keys/judgement`, `keys/experiment`, `src/desk`, `src/ui`, `home.json`, `evidence/`, `trials/energy/transfer`, `test/integrity.test.ts` |
 | [3 · Judgements](03-judgements.md) | done | `keys/score`, `keys/judgement`, `keys/evaluationRun`, `src/evaluation`, `src/runs`, `src/cli.ts`, `src/harness/local.ts`, `src/desk`, `home.json`, `src/ui`, `universes/evaluations/frozen`, `keys/localRun`, `keys/experiment`, `keys/observation`, new scorer key folders, `src/harness/extension.ts`, `test/judgement.test.ts`, `test/runs.test.ts`, `test/round2.test.ts`, `trials/browser` |
-| [5 · orchestrator](05-platform.md) (Astra 6.3) | ready | integrates 5a–5c; owns `docs/briefs/05-*` |
-| [5a · `check` driver, platform eval](05a-check.md) (Opus) | ready | `src/evaluation/drivers/check.ts`, `src/evaluation/command.ts`, `src/evaluation/attempt.ts`, `universes/evaluations/platform.json`, `test/platform.test.ts`, `trials/platform` |
-| [5b · Legend, fresh-agent check](05b-legend.md) (Opus) | ready | `keys/*/meaning.md`, `test/legend.test.ts`, `trials/legend` |
-| [5c · Desk journey, docs](05c-journey.md) (Opus) | after 5a and 5b are integrated | `src/ui`, `src/desk`, `docs` (except `docs/briefs`), `GLOSSARY.md`, `AGENTS.md`, `trials/browser` |
+| [5 · orchestrator](05-platform.md) (Astra 6.3) | done | integrates 5a–5c; owns `docs/briefs/05-*` |
+| [5a · `check` driver, platform eval](05a-check.md) (Opus) | done | `src/evaluation/drivers/check.ts`, `src/evaluation/command.ts`, `src/evaluation/attempt.ts`, `universes/evaluations/platform.json`, `test/platform.test.ts`, `trials/platform` |
+| [5b · Legend, fresh-agent check](05b-legend.md) (Opus) | done | `keys/*/meaning.md`, `test/legend.test.ts`, `trials/legend` |
+| [5c · Desk journey, docs](05c-journey.md) (Opus) | done | `src/ui`, `src/desk`, `docs` (except `docs/briefs`), `GLOSSARY.md`, `AGENTS.md`, `trials/browser` |
+| [6 · UI redesign](06-ui-redesign.md) | owner examples first | `src/ui`, `trials/browser`, `universes/evaluations/platform.json`, `docs/README.md`, `docs/configure.md`, `docs/briefs/06-direction.md`, `docs/briefs/06-handoff.md` |
 
 `src/ui/desk.js` is shared by 1 and 4: brief 1 changes only the run action and catalog, brief 4 only URL and selection state. Re-read it before each edit and checkpoint it with explicit paths. A brief that needs a file it does not own asks the orchestrator to reassign it. Brief 1 publishes the attempt contract in its **first** checkpoint so that 2, 3 and 4 can plan against it.
 
