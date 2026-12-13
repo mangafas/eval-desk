@@ -6,6 +6,10 @@ Since 13 December 2026 the platform lives in this repository, eval-desk, on top 
 
 Each brief is one task for a fresh agent. Read `AGENTS.md` first, then your brief, then the files it names. The research under `docs/research/` and the older briefs are history. Open one only when your brief points at a specific fact in it.
 
+## Research
+
+[AlphaLab context bag](alpha-lab-context.md) · [Architectural comparison](alpha-lab.md) · Evaluating how an agent chooses the next experiment.
+
 ## Order
 
 ```
