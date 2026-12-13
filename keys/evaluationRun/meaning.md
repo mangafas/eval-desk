@@ -1,3 +1,4 @@
+{} → the plan; {view:"schedule", condition?, question?, repeat?} → [input]; {view:"list"} → [{id, question, condition, status, points, inputTokens, …}]; {id, view:"summary"|"attempt"|"grade"} → one attempt; {view:"verify"} → integrity per attempt. Dispatch an input unchanged with arc_run {input}.
 Preview with {}. For configured evals use {view:"schedule",condition?,question?,repeat?} for exact inputs. Read saved runs with {view:"list"} or {id,view:"summary"}.
 Only dispatch an authorized schedule input unchanged through tools.arc_run({input}). Replay returns saved state. An interrupted slot needs an explicit resume or abandonment. Frozen studies are read-only.
 Use {id,view:"attempt"} for ungraded evidence and {id,view:"grade"} for the separate scorer record. The default view lists driver fields.

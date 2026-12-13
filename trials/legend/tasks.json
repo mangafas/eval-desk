@@ -1,0 +1,53 @@
+{
+  "about": "The fetch-rate task set. Each task runs in a fresh codemode session that holds only `home` in a fresh desk home. answeredBy names the keys whose successful ask answers the task; expect is what a correct final answer contains, for reading the results, not for the rate. Every task is read-only.",
+  "tasks": [
+    {
+      "id": "worst-case",
+      "prompt": "Find the evaluation with the largest input-token difference between two of its conditions at equal score. Open its worst case: in the task where that difference is largest, the attempt with the most input. Return the experiment selection that shows it, as JSON.",
+      "answeredBy": ["observation"],
+      "expect": ["energyTransfer", "volatility", "transfer-1-volatility-broad-2"]
+    },
+    {
+      "id": "question-format",
+      "prompt": "Which questions does the energyRisk evaluation ask? Quote the answer format of jointShock.",
+      "answeredBy": ["questions", "evaluation"],
+      "expect": ["jointShock", "stressPnl"]
+    },
+    {
+      "id": "grade",
+      "prompt": "Without calling a model, grade this answer to energyTransfer's gas question: {\"pnl\": 1, \"loss\": 2}. Report the status, the points and each field's verdict.",
+      "answeredBy": ["score"],
+      "expect": ["incorrect", "0", "fxDelta"]
+    },
+    {
+      "id": "assessments",
+      "prompt": "List every assessment of the saved energyTransfer attempt transfer-1-volatility-broad-1, with its judge and status.",
+      "answeredBy": ["judgement"],
+      "expect": ["score@sha256:2bde17e2", "correct"]
+    },
+    {
+      "id": "most-input",
+      "prompt": "Which saved energyTransfer2 attempt used the most input tokens, and how many?",
+      "answeredBy": ["evaluationRun", "experiment", "observation"],
+      "expect": ["transfer-2-daily-revised-2", "16226"]
+    },
+    {
+      "id": "integrity",
+      "prompt": "Under integrity verification, how many saved energyTransfer attempts are ok, red and unknown?",
+      "answeredBy": ["evaluationRun"],
+      "expect": ["12"]
+    },
+    {
+      "id": "schedule",
+      "prompt": "What exact input would dispatch the warehouse evaluation's inline condition for question stock, repeat 1? Do not dispatch it.",
+      "answeredBy": ["evaluationRun"],
+      "expect": ["\"driver\":\"model\"", "\"condition\":\"inline\""]
+    },
+    {
+      "id": "workbench",
+      "prompt": "How many tasks does the local workbench schedule, and what is its maximum spend?",
+      "answeredBy": ["localRun"],
+      "expect": ["2", "0"]
+    }
+  ]
+}

@@ -1,4 +1,5 @@
-Eval Desk · Select, measure and compare records with {view:"selection"}. Use {} for the full experiment. Open one id with observation.
+{view:"selection", columns?, baseline?, challenger?, by?, measures?, where?, scope?} → {rows:[{<by fields>, <measures>, comparison?:{<measure>:{baseline, challenger, difference}}, where}], totals:{<measures>, comparison?}, selection, members, nextOffset}. {} → the full grid. Open an id with observation {id, snapshot}.
+Eval Desk · Select, measure and compare records. Use {} for the full experiment.
 Selection
 Start with all columns and tasks, or give columns (ordered condition names), tasks (task IDs) and query (case-insensitive text, model, cell or observation ID). The result names its unit and predicate. predicate.conditions is the set tested, columns the set retained. A null tasks restriction means every task in this snapshot.
 
