@@ -10,7 +10,7 @@ Each brief is one task for a fresh agent. Read `AGENTS.md` first, then your brie
 
 ```
 1 Subjects and one execution path ─┐
-                                   ├─> 3 Judgements ─> 2 Evidence integrity ─> 5 Agent interface, desk journey, platform eval
+                                   ├─> 3 Judgements ─> 2 Evidence integrity ─> 5 orchestrator: 5a + 5b ─> 5c
 4 Analysis ────────────────────────┘
 ```
 
@@ -20,7 +20,10 @@ Each brief is one task for a fresh agent. Read `AGENTS.md` first, then your brie
 | [4 · Analysis](04-analysis.md) | done | `keys/experiment`, `keys/observation`, `src/desk/read.py`, `src/desk/trace.py`, `src/ui/workspace.js`, `src/ui/views.js`, `trials/desk`, `trials/browser`, `test/composition.test.ts`, `test/desk.test.ts` |
 | [2 · Evidence integrity](02-integrity.md) | done | `src/evaluation`, `keys/evaluationRun`, `keys/judgement`, `keys/experiment`, `src/desk`, `src/ui`, `home.json`, `evidence/`, `trials/energy/transfer`, `test/integrity.test.ts` |
 | [3 · Judgements](03-judgements.md) | done | `keys/score`, `keys/judgement`, `keys/evaluationRun`, `src/evaluation`, `src/runs`, `src/cli.ts`, `src/harness/local.ts`, `src/desk`, `home.json`, `src/ui`, `universes/evaluations/frozen`, `keys/localRun`, `keys/experiment`, `keys/observation`, new scorer key folders, `src/harness/extension.ts`, `test/judgement.test.ts`, `test/runs.test.ts`, `test/round2.test.ts`, `trials/browser` |
-| [5 · Agent interface, desk journey, platform eval](05-platform.md) | after 1–4 are integrated | `keys/*/meaning.md`, `src/ui`, `docs`, `universes/evaluations/platform.json`, `src/evaluation/drivers/check.ts`, `GLOSSARY.md`, `AGENTS.md`, `test/platform.test.ts` |
+| [5 · orchestrator](05-platform.md) (Astra 6.3) | ready | integrates 5a–5c; owns `docs/briefs/05-*` |
+| [5a · `check` driver, platform eval](05a-check.md) (Opus) | ready | `src/evaluation/drivers/check.ts`, `src/evaluation/command.ts`, `src/evaluation/attempt.ts`, `universes/evaluations/platform.json`, `test/platform.test.ts`, `trials/platform` |
+| [5b · Legend, fresh-agent check](05b-legend.md) (Opus) | ready | `keys/*/meaning.md`, `test/legend.test.ts`, `trials/legend` |
+| [5c · Desk journey, docs](05c-journey.md) (Opus) | after 5a and 5b are integrated | `src/ui`, `src/desk`, `docs` (except `docs/briefs`), `GLOSSARY.md`, `AGENTS.md`, `trials/browser` |
 
 `src/ui/desk.js` is shared by 1 and 4: brief 1 changes only the run action and catalog, brief 4 only URL and selection state. Re-read it before each edit and checkpoint it with explicit paths. A brief that needs a file it does not own asks the orchestrator to reassign it. Brief 1 publishes the attempt contract in its **first** checkpoint so that 2, 3 and 4 can plan against it.
 

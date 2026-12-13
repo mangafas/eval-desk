@@ -1,8 +1,28 @@
-# 5 · Agent interface, desk journey, platform eval
+# 5 · Agent interface, desk journey, platform eval · orchestrator
 
 **Outcome.** A fresh agent and a fresh person can each define, run, inspect, judge and compare an evaluation with nothing but the platform in front of them. The platform also evaluates itself: every acceptance check from briefs 1–4 becomes a question in an evaluation that runs on the platform.
 
-Shared rules, the attempt contract and the hand-off format are in [README.md](README.md). This brief starts after briefs 1–4 are integrated.
+This brief is for the **orchestrator**. The work is split into three worker briefs, each a task for one fresh agent:
+
+| Task | Brief | Depends on |
+|---|---|---|
+| `p5a` | [5a · The `check` driver and the platform evaluation](05a-check.md) | — |
+| `p5b` | [5b · The legend and the fresh-agent check](05b-legend.md) | — |
+| `p5c` | [5c · Desk journey and docs](05c-journey.md) | `p5a`, `p5b` |
+
+Shared rules, the attempt contract and the hand-off format are in [README.md](README.md).
+
+## Models
+
+- **Orchestrator:** Astra 6.3. It plans, starts tasks, launches the workers and verifiers, integrates, and writes this brief's hand-off. It does not implement a worker brief itself.
+- **Workers and verifiers:** Claude Opus (`claude-opus-5-5`) in Claude Code, one fresh session per task, started in the task's worktree:
+
+  ```sh
+  worktree="$(FLOW_AGENT=<you> scripts/flow task path p5a)"
+  (cd "$worktree" && claude --model claude-opus-5-5)
+  ```
+
+  Give the worker only: "Read `AGENTS.md`, `docs/briefs/README.md`, then `docs/briefs/05a-check.md`. Do that brief." Don't paste this brief or other workers' hand-offs into a worker's session.
 
 ## Why the platform evaluates itself
 
@@ -10,59 +30,42 @@ Each of briefs 1–4 has its own verifier, but none of those verifiers sees the 
 
 - **Integration.** It re-runs every earlier check against the combined commit, where interactions between briefs show up.
 - **A permanent gate.** Every future brief adds its acceptance checks as new questions. "Done" means the platform evaluation shows no unexpected red at the hand-off commit, compared against the last integrated commit, and the desk keeps that history.
-- **A real subject that isn't Arc.** A repository at a commit, run through drivers, attempts, integrity checks, judgements and comparison. That tests the design in earnest, not just in a fixture.
+- **A real subject that isn't Arc.** A repository at a commit, run through drivers, attempts, integrity checks, judgements and comparison.
 
-## What to build
+## Two repositories
 
-1. **The `check` driver.** It runs one command named in the definition, in a clean clone of this repository at the commit given by the condition. It records the exit code, the last 50 lines of output and the elapsed time as the attempt. No model is involved.
-   - Commands come only from the reviewed definition. A grant can choose IDs, never commands.
-   - Clones go in a temporary folder that is deleted afterwards.
+Since the split, the platform is this repository (eval-desk), and it needs arc-object checked out beside it (`file:../arc-object`). That changes two things the original brief assumed:
 
-2. **`universes/evaluations/platform.json`.**
-   - **Questions:** every acceptance check from briefs 1–4 that runs offline, each with its command. A check that needs a browser or the historical source is a question whose `given` names that requirement. Without it, the result is `unknown`, not a fail.
-   - **Conditions:** `baseline` and `candidate`, each a commit.
-   - **Scoring:** the field scorer on `{passed: true}`.
+- **A commit is a pair.** A platform condition names an eval-desk commit and an arc-object commit. The `check` driver clones both side by side.
+- **The baseline is after the split.** The integration commit of briefs 1–4 (arc-object `2c9ebce`) predates eval-desk, so its checks can't run in the current layout. The baseline is **eval-desk `a883ae4` with arc-object `a44ed73`**, the first commits of the split. They hold the same code and pass the same 93 tests.
 
-3. **The legend.** An agent holding an evaluation arc should be able to act from the H3 legend lines alone. Rewrite the first line of each evaluation key's `meaning.md` so that it says what to ask for and what comes back. The milestone-6 failure is the test: every consumer fetched `source` and `markdown` before acting. Measure that fetch rate and bring it down.
+A worker needs a core change only if composition truly fails. It then stops and writes the case. The orchestrator makes or assigns the change in arc-object through arc-object's own `scripts/flow`, free of evaluation terms, and records both commits in the hand-off.
 
-4. **The desk journey.** In the UI, one person can do all of the following, each using the backend call an agent would use:
-   - open an evaluation definition and see its questions, driver and conditions
-   - start a run under a grant
-   - watch state and usage
-   - open an attempt and its integrity mark
-   - add a judgement
-   - compare two conditions, then open the members behind a difference.
+## Running it
 
-   Definitions stay as files. The desk shows them and doesn't edit them.
+1. From a clean `main` in eval-desk, start `p5a` and `p5b` with the ownership in their briefs, `--harness claude-code`. Launch both workers.
+2. When a worker completes, launch a **verifier** (Opus, fresh session, a new temporary clone at the task's head with arc-object beside it at the pair's commit). Use the verifier prompt in [README.md](README.md), and have it write `05a-verdict.md` (or `05b-`, `05c-`). Integrate only on a verdict with no failures, or failures you accept in writing in your hand-off.
+3. Integrate `p5a` and `p5b` one at a time. Run `npm test` on `main` after each integration.
+4. Start `p5c` from the integrated `main`, then verify and integrate it the same way.
+5. Run the final checks below yourself on integrated `main` and write `05-handoff.md`.
 
-5. **Docs.** Reduce `docs/` to:
-   - `README.md`: the concepts (subject, driver, definition, attempt, judgement, selection, measure, grant) and the paths to define, run, inspect, judge and compare
-   - `configure.md`
-   - `attempt.md`
-   - `briefs/`.
+Use `scripts/flow` for everything, as `AGENTS.md` says. A worker that goes red follows "When a check goes red" in the README. Send it back with the verdict once. After a second failure on the same check, stop that task and record it in your hand-off instead of fixing it yourself.
 
-   Move everything else to `docs/archive/` unchanged, and fix the links into it. Update `GLOSSARY.md` and the layout section of `AGENTS.md` to match the code.
+**Ask the human** before any paid or real-model run. `p5b` leaves one ready to run.
 
 ## Primitive budget
 
-The `check` driver is the one addition. The case for it is the platform evaluation itself: a subject that is a command at a commit, which neither `arc-pi` nor `model` can run.
+The `check` driver is the one addition across all three tasks. The case for it is the platform evaluation itself: a subject that is a command at a commit pair, which neither `arc-pi` nor `model` can run. Anything else needs the written case from the README.
 
-## Acceptance checks
+## Final acceptance checks
 
-Run from a clean clone at the hand-off commit.
+Run on integrated `main`, from a clean side-by-side clone of both repositories.
 
-1. `npm test` passes.
-2. **The platform evaluation runs.** `arc run platform <all ids> --max-sessions 100`, with baseline at the commit where briefs 1–4 were integrated and candidate at the hand-off commit, runs every question. Paste the per-question results.
-   - Every question that passed under baseline also passes under candidate, unless the hand-off explains it under **Disputed checks**.
-   - Every `unknown` names its missing requirement.
-3. **The gate catches a regression.** In a scratch flow task, revert brief 2's seal check and run the platform evaluation with that commit as candidate. The fake-tokens question goes red, and comparing baseline with candidate in the desk shows it as the one regression. Discard the scratch task afterwards.
-4. **The platform evaluation is ordinary data.** Through `bin/arc ask` only, find `platform`, select its questions that were red in any run, and open one attempt's output. No repository paths are needed beyond the CLI.
-5. **Fresh-agent check, scripted.** A codemode agent driven by the faux provider holds only `home` and is given this task: find the evaluation with the largest input difference between two conditions at equal score, open the worst case and return a selection. It succeeds using only `find`, the evaluation keys and the command.
-6. **Fresh-agent check, live.** This one needs the orchestrator's explicit go-ahead and runs through the platform under a grant with `maxCostUsd: 2`. A real model session, with no repository access, gets the same task as check 5. Record:
-   - whether it cites the right record IDs
-   - its total input tokens
-   - how many times it fetched `source` or `markdown` before its first data ask.
+1. `npm test` passes in both repositories.
+2. Every worker verdict (`05a-`, `05b-`, `05c-verdict.md`) is present and has no unaccepted failure.
+3. `bin/arc run platform <all ids> --max-sessions 100` with baseline as above and candidate at the final integrated pair. Paste the per-question results. Every question that passed under baseline passes under candidate, unless explained under **Disputed checks**. Every `unknown` names its missing requirement.
+4. The desk opened on that run shows the baseline-vs-candidate comparison, and its regressions list is empty.
 
-   Run it on both the old and the new legend lines, two repeats each. If the go-ahead isn't given, mark the check `not run`.
-7. **Desk journey.** A browser check in `trials/browser` completes the journey in step 4 using the scripted provider, and the record IDs it ends on match those from check 5.
-8. **Docs match the code.** Every link under `docs/` resolves. Every key, driver and command named in `docs/README.md` exists. List anything that didn't.
+## Hand-off
+
+`docs/briefs/05-handoff.md` in the README's format, plus: the task table with each task's final commit, its verdict and anything you accepted, the arc-object commits used, and any core change with its case.
