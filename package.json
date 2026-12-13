@@ -1,0 +1,33 @@
+{
+  "name": "eval-desk",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.19"
+  },
+  "scripts": {
+    "test": "node --disable-warning=ExperimentalWarning --test 'test/*.test.ts'",
+    "desk": "bin/desk"
+  },
+  "bin": {
+    "desk": "bin/desk"
+  },
+  "dependencies": {
+    "arc-object": "file:../arc-object",
+    "@earendil-works/chord": "1.5.2",
+    "@earendil-works/pi-ai": "1.5.2",
+    "@earendil-works/pi-codemode": "1.5.2",
+    "@earendil-works/pi-durable": "1.5.2",
+    "@earendil-works/pi-schema": "1.5.2",
+    "proper-lockfile": "4.1.2"
+  },
+  "allowScripts": {
+    "protobufjs@7.6.6": true,
+    "@google/genai@2.21.0": true
+  },
+  "devDependencies": {
+    "@types/node": "22.20.7",
+    "@types/proper-lockfile": "4.1.4",
+    "typescript": "5.9.3"
+  }
+}
