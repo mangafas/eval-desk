@@ -7,6 +7,7 @@ serve a person in the desk, an agent through `arc_ask`/`arc_run`, and the CLI.
 - [configure.md](configure.md): write a definition and authorize a run
 - [attempt.md](attempt.md): the saved attempt, its usage and its seals
 - [briefs/](briefs/README.md): current work, hand-offs and verdicts
+- [Evaluating the graders](briefs/eugene-yan-evals.md) compares Eugene Yan’s approach with the desk and identifies the next offline check.
 - [FLOW-TASKS.md](FLOW-TASKS.md): multi-agent tasks through `scripts/flow`
 - [archive/](archive/README.md): earlier briefs, research and audits, unchanged
 
