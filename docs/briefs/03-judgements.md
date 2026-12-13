@@ -12,7 +12,7 @@ Shared rules, the attempt contract and the hand-off format are in [README.md](RE
   - the desk's "Save new judgement" action on the historical spike goes through `src/evaluation/local.ts` to `src/evaluation/rescore.py`, which runs the arc-core scorer `src/eval/score.ts`, pinned by the hash in `src/desk/trace.py`
   - the historical studies carry their own score fields (`src/desk/`, `keys/experiment/source.py`, `keys/observation`).
 - `src/evaluation/local.ts` (372 lines) is brief 1's "workbench compatibility" layer. It dispatches through `evaluationCommand`, but keeps its own operations (`start`, `rescore`, `cancel`, `resume`, `reconcile`), its own detached worker, and old JSON command formats. `src/runs/read.py` remains for read-only workbench clients. The command has its own decisions (`evaluate`, `abandon`, `resume`, `cancel`). That makes two vocabularies for one lifecycle.
-- [market-research.md](../market-research.md) names three real records, from the historical spike (`step4` population), that a single score can't represent:
+- [market-research.md](../archive/market-research.md) names three real records, from the historical spike (`step4` population), that a single score can't represent:
   - **line 96:** a miss where abstaining was justified
   - **line 112:** a match where scope compliance is unproven
   - **line 116:** a match where the code was never shown to run.

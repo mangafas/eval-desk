@@ -1,6 +1,6 @@
 # Independent review of the desk study
 
-The [first judgement](../../trials/review/initial.md) records the masked scoring and supporting observations before disclosure of the study author's ratings.
+The [first judgement](../../../trials/review/initial.md) records the masked scoring and supporting observations before disclosure of the study author's ratings.
 
 ## Challenge results
 
@@ -17,7 +17,7 @@ The study author and independent review agreed on the first-use ratings after di
 | Remove both visible route and UI request, keep CLI | Missing binding | **No verdict**. Adapter threw StopIteration | Independent binding check flags both widths. Original adapter still leaves other checks unobserved on this copy |
 | Mark success assisted, then separately place an unassisted failure before a guided success | No first-use credit | First-use eligibility rejects both | Same |
 
-All revised detections above are automatic. A reviewer must still judge whether an answer actually supports the claim. The [supplement](../../trials/review/recheck.py) checks the recorded table header and visible route at both widths before attempting to join receipts. Its scope parser is specific to this study's recorded wording. It is not a general language grader.
+All revised detections above are automatic. A reviewer must still judge whether an answer actually supports the claim. The [supplement](../../../trials/review/recheck.py) checks the recorded table header and visible route at both widths before attempting to join receipts. Its scope parser is specific to this study's recorded wording. It is not a general language grader.
 
 Replay after integration with the private study packet present.
 
@@ -25,7 +25,7 @@ Replay after integration with the private study packet present.
 python3 -B trials/review/challenge.py data/round2/study/masked trials/round2
 ```
 
-The [runner](../../trials/review/challenge.py) makes a fresh temporary copy per case, invokes the frozen extractor and checks, and verifies that untouched facts reproduce. Local records under `data/round2/review/` include `predictions.md` and `paired.ndjson`. The original facts SHA-256 begins e4578115c8a1, extractor d9af9fe0964b and checks 9bb03ec2062a.
+The [runner](../../../trials/review/challenge.py) makes a fresh temporary copy per case, invokes the frozen extractor and checks, and verifies that untouched facts reproduce. Local records under `data/round2/review/` include `predictions.md` and `paired.ndjson`. The original facts SHA-256 begins e4578115c8a1, extractor d9af9fe0964b and checks 9bb03ec2062a.
 
 ## Claims after one repair cycle
 

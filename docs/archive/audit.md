@@ -29,7 +29,7 @@ python3 -B trials/audit/challenge.py -v
 node --disable-warning=ExperimentalWarning trials/desk/check.ts
 ```
 
-[Ledger v1](../trials/audit/ledger.py) reads original bytes directly.
+[Ledger v1](../../trials/audit/ledger.py) reads original bytes directly.
 It hashes the historical runner and scorer without importing them, verifies
 the [archive commitment](protocol.md), joins saved submissions to the log
 and checks each final answer against the task reference. Strict strings
@@ -115,7 +115,7 @@ that historical score intact.
 
 ## Attempts to break the result
 
-[Controls](../trials/audit/challenge.py) test a known 10/15 ledger,
+[Controls](../../trials/audit/challenge.py) test a known 10/15 ledger,
 then a disposable home and copied log and task backing. Duplicating line 1,
 removing 91, changing its answer while retaining a stale score, replacing
 milliseconds with seconds, and changing the backing reference all returned

@@ -1,63 +1,101 @@
-# Eval Desk · implementation briefs
+# Eval desk
 
-**Current work: [eval platform briefs](briefs/README.md).** Everything below is history.
+Evaluations on Arc. A **subject** answers tasks; the platform schedules them,
+records what happened, judges it and compares conditions. The same records
+serve a person in the desk, an agent through `arc_ask`/`arc_run`, and the CLI.
 
-Build a place where a person or agent can recover what we tried, inspect a surprising result, challenge the explanation and run the next experiment. Start with our own evidence. The first research subject is how well arcAuthor builds the very desk doing the measuring.
+- [configure.md](configure.md): write a definition and authorize a run
+- [attempt.md](attempt.md): the saved attempt, its usage and its seals
+- [briefs/](briefs/README.md): current work, hand-offs and verdicts
+- [FLOW-TASKS.md](FLOW-TASKS.md): multi-agent tasks through `scripts/flow`
+- [archive/](archive/README.md): earlier briefs, research and audits, unchanged
 
-**First useful session** — “The old Arc spike reported 344 correct out of 360. Which tasks failed consistently? Show me an actual failure, what the model saw if we have it, and what it would take to rerun just that case.” Answer this from a clean start in the UI, CLI and an Arc conversation. A missing trace is a legitimate finding. An unsupported reconstruction is a failure.
+## Concepts
 
-[Configure an evaluation and inspect it from an agent](configure.md)
+**Subject.** What is under test: an Arc universe in a Pi session, a bare
+model, or a repository pair at commits. It is whatever answers a task.
 
-## Product research
+**Driver.** How a subject is run: `arc-pi` (a Pi session holding Arc
+subjects), `model` (a bare model with optional inline text) or `check` (one
+reviewed command in clones of eval-desk and arc-object at a commit pair). A
+definition names a default driver and a condition may override it.
 
-**[Minimum scope · how one selection answers many questions](minimum.md)** · [Design checks and trade-offs](research/composition.md)
+**Definition.** One JSON file in [universes/evaluations](../universes/evaluations):
+goal, questions, references, scoring and conditions. Its filename is the
+evaluation arc. Its revision is the SHA-256 of its bytes, so a change makes a
+new schedule. Definitions stay files. Nothing edits them through the desk.
 
-[Seven independent investigations and follow-up assignments](research/README.md) · [Commercial product walkthroughs](market-research.md)
+**Attempt.** One dispatch of a scheduled slot (question, condition, repeat):
+what the subject was given, its raw answer, every provider response, the
+trace and the state. It carries no score, and it is sealed when saved
+([attempt.md](attempt.md)).
 
-## Historical slice · 12 December 2026
+**Judgement.** An assessment of an attempt against a criterion. The scorer
+writes the default judgement; a reviewer or a rescore adds more. Several can
+disagree, and the desk reads results under one judge at a time.
 
-[Open and verify the desk](operate.md) · [Independent review](audit.md) ·
-[Campaign decision](campaign.md) · [Continuity log](HANDOFF.md)
+**Selection.** Which records, at which snapshot, in which unit (task,
+attempt, judgement), narrowed by scope, query, columns and `where`. It is
+the `experiment` key's `{view:"selection"}`. Its `members` open the records
+behind any number.
 
-The first source is available for local investigation. No paid campaign
-is authorized. Keep the review and answer-bearing materials out of future
-participant environments.
+**Measure.** What a selection computes: `correct`, `scheduled`, `points`,
+`input`, `estimated_usd` and so on. With a `baseline` and a `challenger`,
+each measure carries a comparison, or a reason it has none (such as
+`missing slots`). A **regression** is a task whose `correct` fell from
+baseline to challenger.
 
-## Round 2 · Using and testing the desk
+**Grant.** The host's authorization to dispatch: exact scheduled IDs under
+caps (`maxSessions`, `maxInputTokens`, `maxCostUsd`). For `platform`, the
+grant also supplies the candidate commit pair. Asks are read-only; only a
+grant runs anything.
 
-[Launch the desk](operate.md) · [Results and remaining gaps](round-2/outcome.md) ·
-[Independent review](round-2/verdict.md) · [Original instructions](round-2/README.md)
+## Two repositories
 
-The desk includes its own evaluation and a scripted local task set.
-The proposed paid calibration remains separate and unauthorized.
+```
+arc-object/   the core: an arc, its keys, ask, receipts, links, the UI server
+eval-desk/    this repository: drivers, attempts, seals, judgements, the desk
+```
 
-The first dispatch below records the original programme.
+eval-desk depends on arc-object as `file:../arc-object`, so both are checked
+out side by side. [AGENTS.md](../AGENTS.md) holds the layout and the boundary.
+The `platform` evaluation treats the pair as its subject: each condition names
+one commit of each.
 
-## Original dispatch
+## Paths
 
-Give a fresh implementation agent the prompt below with one file from this table. Keep the same coordinator across handoffs where possible. Use fresh, restricted inputs for experimental participants. They should never inherit this planning conversation or the answer-bearing briefs.
+Each path is the same call three ways. `bin/arc` runs against `ARC_DATA_DIR`.
+The agent lines run inside codemode. The desk is `bin/arc ui`, and
+`trials/browser/journey.mjs` walks every step below in a browser.
 
-| Order | Assign to | Start when | Return |
-|---|---|---|---|
-| [01 Evidence](01-evidence.md) | Evidence engineer | Now | Verified corpus, provenance and gaps |
-| [02 Binding](02-binding.md) | Platform engineer | Now, using fixtures | Executable parity tests and shared discovery |
-| [03 Author](03-author.md) | Authoring coordinator | 01 and 02 agree on one working slice | Frozen first desk and authoring record |
-| [04 Experience](04-experience.md) | UI engineer | 02 supports a fixture | Tested human journey, then integrate 03 |
-| [05 Runs](05-runs.md) | Experiment engineer | 01 and 02 stable | Local replay and bounded execution |
-| [06 Research](06-research.md) | Independent evaluator | Design before 03, execute after 03–05 | Paired comparisons, key ablations and raw evidence |
-| [07 Audit](07-audit.md) | Fresh reviewer | After every measured round | Independent verdict and next decision |
+### Define
 
-> Implement the assigned brief in docs. Read this index, AGENTS.md and the assigned file. Inspect current code and predecessor evidence before choosing a design. Own implementation, tests and the handoff. Use the shared Arc binding. Stay within the assigned scope. Return working paths, commands, observed results, unresolved gaps and the next unblocked assignment. Do not start an expensive campaign from this brief.
+A definition is a file. See [configure.md](configure.md) for the fields.
 
-Start 01, 02 and the **design** part of 06 independently. The coordinator agrees literal file ownership before parallel edits, follows [FLOW-TASKS](../../arc-object/docs/FLOW-TASKS.md) and owns shared declarations, integration and the handoff log. A single fresh agent can work sequentially instead. Respect existing working changes. Use scripts/flow exclusively. Keep provider wiring untouched.
+- **CLI:** `bin/arc ask platform evaluationRun '{}'` for the driver, conditions and requirements; `bin/arc ask platform questions '{}'` for prompts and commands.
+- **Agent:** `await tools.arc_ask({arc:"platform", key:"evaluationRun", args:{}})`, then the same for `questions`.
+- **Desk:** open the evaluation, then **Details**. The definition section shows the driver, each condition with its driver and fields (`set by the grant` for an open one, such as `platform`'s `candidate`), the requirements, and every question with its command.
 
-## Checkpoints
+### Run
 
-1. **Historical slice.** One real source, one failure and one missing-evidence case work end to end. Run 07 on the slice before enlarging the corpus.
-2. **Repeatable run.** Replay one recorded case locally, then run a tiny bounded pilot when a budget exists. Interrupted work survives restart. Inspect both via the same desk.
-3. **Recursive round.** Freeze desk D0, author A0, corpus C0 and evaluator E0. Evaluate D0, record the observations, change A0 into A1, regenerate D1 from the same C0 and compare using E0. Audit independently. Preserve both desks.
-4. **Transfer.** Test the frozen change on a previously unseen project. Archive a negative or inconclusive result with the same care as a win.
+- **CLI:** `bin/arc ask warehouse evaluationRun '{"view":"schedule"}'`, then `bin/arc run warehouse <id> --max-sessions 1`. For `platform`: `bin/arc run platform <ids> --desk-commit <ref> --core-commit <ref>`, or `node trials/platform/run.mjs <desk-ref> <core-ref>` for baseline and one pair.
+- **Agent:** `await tools.arc_run({input})` with an exact entry from `{view:"schedule"}`. The host's grant decides which IDs it accepts.
+- **Desk:** **Model evals → the evaluation → Runs → Run offline · …**. That posts `/api/run` with `{action:"evaluate", arc, id, grant:{maxSessions:1}}`, which the server passes to the same command. The list then shows each slot's state, caps, input tokens and cost.
 
-After each step record owner, input versions, outputs, test commands, observed failures, spend and next action in the [dated handoff](HANDOFF.md). Once the desk can read its own runs, link the handoff to the relevant ids. Keep raw histories, private prompts and generated stores outside version control. Commit small synthetic fixtures and reproducible import recipes.
+### Inspect
 
-Prefer existing keys, populations, graph links, runners and ordinary code. If a runtime gap blocks a real journey, show the failing case and make the smallest general change. The entities and capabilities in these briefs are questions the system must answer. The experiment is free to discover how many arcs and keys that takes.
+- **CLI:** `bin/arc ask warehouse evaluationRun '{"view":"list"}'`, `'{"id":"<id>","view":"attempt"}'`, `'{"view":"verify"}'`.
+- **Agent:** the same asks through `arc_ask`, and `observation {id, snapshot}` for one record checked against a selection.
+- **Desk:** **Usage** sums the selection per condition. Click an attempt's mark to open it in the inspector: the answer, its integrity mark (`Evidence ok`, `red` or `unknown` with reasons), its stats and its evidence.
+
+### Judge
+
+- **CLI:** `bin/arc run '{"action":"review","arc":"warehouse","attempt":"<id>","id":"<new uuid>","reviewer":"Alex","fields":{"code":"correct","count":"correct"},"note":"…"}'`. Read with `bin/arc ask warehouse judgement '{"id":"<id>"}'`.
+- **Agent:** `await tools.arc_run({input:{action:"review", …}})`, or `{action:"rescore", arc, attempt, id}` to rerun the scorer on the saved answer.
+- **Desk:** in the inspector, **Judgements**: the reviewer form, **Rescore saved answer** and, with one offline session allowed, **Run again**. The **Judge** menu re-reads every count under a reviewer.
+
+### Compare
+
+- **CLI:** `bin/arc ask platform experiment '{"view":"selection","columns":["baseline","<candidate>"],"baseline":"baseline","challenger":"<candidate>","by":["task"],"measures":["correct"]}'`. Rows with a negative `comparison.correct.difference` are the regressions (`node trials/platform/regressions.mjs <candidate>`). Ask the returned `members` with a `where` to list the attempts behind a row.
+- **Agent:** the same two asks through `arc_ask`.
+- **Desk:** on the evaluation's results, pick **From** and **To**. The difference shows beside them. **Regressions · n** lists the tasks that fell and opens the attempts behind each. Any column total opens its members, and each member opens in the inspector.

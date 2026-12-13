@@ -4,23 +4,23 @@
 
 ## Follow one result through Arc
 
-The [shared binding](../binding.md) gives the browser, CLI and an Arc conversation the same read path. Ask home for arcs listing `experiment`, ask an experiment for its schedule, then ask that arc for `observation` with an attempt ID. [The composition test](../../test/composition.test.ts) compares the HTTP result with the CLI value and the conversation’s receipt output fingerprint using a scripted provider.
+The [shared binding](../binding.md) gives the browser, CLI and an Arc conversation the same read path. Ask home for arcs listing `experiment`, ask an experiment for its schedule, then ask that arc for `observation` with an attempt ID. [The composition test](../../../test/composition.test.ts) compares the HTTP result with the CLI value and the conversation’s receipt output fingerprint using a scripted provider.
 
-The [experiment key](../../keys/experiment/source.py) groups attempts by task, condition and repeat. It also associates experiments with an evaluation goal from [a separate catalog](../../universes/evaluations.json). The [observation key](../../keys/observation/source.py) reopens the backing and looks up the attempt. It currently accepts only the ID from the caller. The meaning of a snapshot depends on the backing.
+The [experiment key](../../../keys/experiment/source.py) groups attempts by task, condition and repeat. It also associates experiments with an evaluation goal from [a separate catalog](../../../universes/evaluations.json). The [observation key](../../../keys/observation/source.py) reopens the backing and looks up the attempt. It currently accepts only the ID from the caller. The meaning of a snapshot depends on the backing.
 
 | Source | What identifies the revision | Limit |
 |---|---|---|
-| [Historical spike](../../src/desk/trace.py) | Importer, result digest and task digest | Archive integrity and scorer availability have separate checks. A matching snapshot can still have missing evidence. |
-| [Desk study](../../src/desk/read.py) | SHA-256 of the study file bytes | The study’s own input snapshot is a separate field. Formatting alone changes the file hash. |
-| [Local run](../../../src/runs/read.py) | Digest of the projected run | Completing another scheduled attempt can change the revision even if the selected answer stays identical. |
+| [Historical spike](../../../src/desk/trace.py) | Importer, result digest and task digest | Archive integrity and scorer availability have separate checks. A matching snapshot can still have missing evidence. |
+| [Desk study](../../../src/desk/read.py) | SHA-256 of the study file bytes | The study’s own input snapshot is a separate field. Formatting alone changes the file hash. |
+| [Local run](../../../../src/runs/read.py) | Digest of the projected run | Completing another scheduled attempt can change the revision even if the selected answer stays identical. |
 
-An [inspection receipt](../../../arc-object/src/core/receipts.ts) records fingerprints of the input, source and output. It can help verify a response if someone still has it. A receipt alone cannot reconstruct arguments or retrieve the old record.
+An [inspection receipt](../../../../arc-object/src/core/receipts.ts) records fingerprints of the input, source and output. It can help verify a response if someone still has it. A receipt alone cannot reconstruct arguments or retrieve the old record.
 
 ## A counterexample worth testing
 
 Use the composition fixture’s interrupted run, `trial.fern`. A reviewer sees one of four attempts finished and copies a request for `a-1`. After another attempt finishes, a colleague sends that request. They may get the identical answer against a different denominator. Both reads can be valid while the claim about run progress no longer holds.
 
-The [browser inspector](../../src/ui/workspace.js#L298) already checks the returned snapshot against a pinned selection. A copied ID-only ask lacks that precondition. This scenario follows from the code and is a proposed test, not an observed incident.
+The [browser inspector](../../../src/ui/workspace.js#L298) already checks the returned snapshot against a pinned selection. A copied ID-only ask lacks that precondition. This scenario follows from the code and is a proposed test, not an observed incident.
 
 ## What to borrow
 

@@ -1,6 +1,6 @@
 # 06 · Can a human reopen an agent’s finding?
 
-**Decision.** Which parts of an investigation should transfer between the browser, command line and an Arc conversation? Start with a precise, reviewable reference to the selection. Preserve the desk’s existing choice to [keep private filters out of URLs](../../src/ui/desk.js#L7).
+**Decision.** Which parts of an investigation should transfer between the browser, command line and an Arc conversation? Start with a precise, reviewable reference to the selection. Preserve the desk’s existing choice to [keep private filters out of URLs](../../../src/ui/desk.js#L7).
 
 [Braintrust](https://www.braintrust.dev/foundations/how-to-analyze-your-eval-results) offers natural language investigation in the product and queries from a coding agent. [Langfuse](https://langfuse.com/docs/evaluation/more/agentic-access) describes agents finding weak observations, adding examples to datasets and reviewing experiments through multiple clients. These are useful benchmarks for access. The harder question for us is whether a second reader can verify a specific statement without trusting the agent’s summary.
 
@@ -8,7 +8,7 @@
 
 Update. The grid now searches cell names as well as attempt IDs. The table records the earlier behaviour. Both queries below should now return adapt-1 in both clients.
 
-The [observation key](../../keys/observation/source.py) exposes the historical case name in replay.case. The [experiment key](../../keys/experiment/source.py) searches that name as well as the attempt ID. The [browser filter](../../src/ui/workspace.js#L54) searches the attempt ID but does not receive a cell name in the compact group records. I ran the actual filter function in Node against the schedule returned by the CLI, without a browser or model.
+The [observation key](../../../keys/observation/source.py) exposes the historical case name in replay.case. The [experiment key](../../../keys/experiment/source.py) searches that name as well as the attempt ID. The [browser filter](../../../src/ui/workspace.js#L54) searches the attempt ID but does not receive a cell name in the compact group records. I ran the actual filter function in Node against the schedule returned by the CLI, without a browser or model.
 
 | Search term | CLI experiment rows | UI filter on the same schedule |
 |---|---|---|

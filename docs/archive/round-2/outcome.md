@@ -63,9 +63,9 @@ Detailed records preserve the original reader response and ratings.
 
 | Desk record | Frozen subject | Example observation |
 |---|---|---|
-| [Original](../../universes/study/studyOriginal.json) | 905ba1d | A-goal1 |
-| [First redesign](../../universes/study/studyDesk.json) | 8a8d413 · product manifest 7ef309a82a06 | B-navigation |
-| [Retest](../../universes/study/studyRetest.json) | 1335abe · product manifest f85c7db99322 | C-navigation |
+| [Original](../../../universes/study/studyOriginal.json) | 905ba1d | A-goal1 |
+| [First redesign](../../../universes/study/studyDesk.json) | 8a8d413 · product manifest 7ef309a82a06 | B-navigation |
+| [Retest](../../../universes/study/studyRetest.json) | 1335abe · product manifest f85c7db99322 | C-navigation |
 
 The [study design and results](study.md) distinguish first-use outcomes
 from machine checks. The [integration log](../HANDOFF.md) lists versions.

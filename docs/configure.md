@@ -57,9 +57,15 @@ Each universe is an inline [Arc draft](../../arc-object/keys/draftUniverse/meani
 
 The shared [field scorer](../keys/score/meaning.md) handles strings, numbers rounded to cents and exact nested maps. The scoring description explains the rule. It does not install a new grader. Arbitrary rubrics, live simulations and custom execution environments require additional code.
 
+## A command at a commit pair
+
+The [platform definition](../universes/evaluations/platform.json) uses the `check` driver ([check.ts](../src/evaluation/drivers/check.ts)). Each question is one reviewed shell `command`, run after the definition's `check.prelude` in the eval-desk clone of a pair, with arc-object beside it. A condition names `deskCommit` and `coreCommit`. An open condition, such as `candidate`, names none, and the grant supplies the pair: `{view:"schedule", pair:{deskCommit, coreCommit}}`, or `bin/arc run platform <ids> --desk-commit <ref> --core-commit <ref>`. Each pair becomes its own column, `candidate@<desk12>+<core12>`.
+
+The definition's `requirements` map names such as `browser` to a host variable (`ARC_PLAYWRIGHT`). A question that `requires` one the host does not supply records `unknown`, naming it, and runs nothing. A check makes no provider request, so its attempt has `requests: 0`, zero usage, an `exitCode` and its last 50 output lines. It scores `{passed:true}` on exit 0.
+
 ## Open and authorize
 
-From the repo root, `ARC_DATA_DIR="$PWD/data/energy-evaluator" bin/desk` opens the existing Energy results and syncs declarations. A new home has the definitions and no saved runs. Open **Model evals → Warehouse access → Runs** to dispatch one offline session or inspect its state and usage. To inspect a separate evaluation-only home, use [openEvaluator](../src/evaluation/open.ts) with a dedicated data directory and start `bin/arc ui` against that directory.
+From the repo root, `ARC_DATA_DIR="$PWD/data/energy-evaluator" bin/desk` opens the existing Energy results and syncs declarations. A new home has the definitions and no saved runs. An evaluation's **Details** tab shows its driver, conditions and questions as `evaluationRun {}` and `questions {}` report them. Open **Model evals → Warehouse access → Runs** to dispatch one offline session or inspect its state and usage. To inspect a separate evaluation-only home, use [openEvaluator](../src/evaluation/open.ts) with a dedicated data directory and start `bin/arc ui` against that directory.
 
 For a CLI run, use IDs from the same home and revision.
 

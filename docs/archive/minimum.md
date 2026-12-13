@@ -36,8 +36,8 @@ Comparison shows groups under one rule. A leaderboard orders them. A regression 
 
 ## First implementation
 
-[Configuration, agent calls and current limits](configure.md)
+[Configuration, agent calls and current limits](../configure.md)
 
-Unify how [the grid](../src/ui/workspace.js) and [experiment](../keys/experiment/source.py) select records and compute totals. Let a reader narrow a group, change the measure, then open its evidence without losing scope. Reuse [observation](../keys/observation/source.py) and the existing command path. Keep common actions one click away. Use ordinary code for an unfamiliar calculation.
+Unify how [the grid](../../src/ui/workspace.js) and [experiment](../../keys/experiment/source.py) select records and compute totals. Let a reader narrow a group, change the measure, then open its evidence without losing scope. Reuse [observation](../../keys/observation/source.py) and the existing command path. Keep common actions one click away. Use ordinary code for an unfamiliar calculation.
 
 **Acceptance test.** A fresh reader and a scripted Arc client can reproduce the [worked comparisons](research/composition.md), change one dimension and reopen the same records. Check an unseen question before claiming better usability or lower context cost.

@@ -10,7 +10,7 @@
 
 ## What Arc already guarantees locally
 
-The [worker](../../../src/runs/worker.py) freezes a four-slot schedule, verifies planned inputs before dispatch and records a reservation before calling the script. The [reader](../../../src/runs/read.py) distinguishes a stopped worker between cases from one with an outstanding reservation. The [script’s SQLite journal](../../../src/runs/provider.py) records dispatch separately from worker state. Both stores live on the same trusted host. This establishes a local recovery mechanism. It cannot establish how a remote service billed an interrupted request.
+The [worker](../../../../src/runs/worker.py) freezes a four-slot schedule, verifies planned inputs before dispatch and records a reservation before calling the script. The [reader](../../../../src/runs/read.py) distinguishes a stopped worker between cases from one with an outstanding reservation. The [script’s SQLite journal](../../../../src/runs/provider.py) records dispatch separately from worker state. Both stores live on the same trusted host. This establishes a local recovery mechanism. It cannot establish how a remote service billed an interrupted request.
 
 | Operator intent | Evidence reused | What runs |
 |---|---|---|

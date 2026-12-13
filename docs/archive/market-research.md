@@ -2,7 +2,7 @@
 
 [Minimum scope](minimum.md) · [December update](research/late-2026.md). Use the product examples below to test what the design can express.
 
-12 December 2026 · Public product guides, illustrated walkthroughs and vendor descriptions, compared with the [current workspace](../src/ui/workspace.js) and [independent historical audit](audit.md). No signed-in trials or usability testing. The ranking reflects fit for our work, not measured product quality.
+12 December 2026 · Public product guides, illustrated walkthroughs and vendor descriptions, compared with the [current workspace](../../src/ui/workspace.js) and [independent historical audit](audit.md). No signed-in trials or usability testing. The ranking reflects fit for our work, not measured product quality.
 
 **Start with Braintrust for the whole product, LangSmith for the comparison screen and Coval for reviewing the grader.** The most useful interaction across these products is making a summary number open the exact records behind it. For us that could mean clicking “5 tasks missed every time” and getting the fifteen attempts, with the comparison condition still visible.
 
@@ -20,7 +20,7 @@
 
 [Braintrust Loop and MCP](https://www.braintrust.dev/foundations/how-to-analyze-your-eval-results) let someone investigate experiments in natural language in the product or from a coding agent. [Arize Alyx](https://arize.com/products/alyx/) advertises generating datasets, optimizing prompts and running parallel experiments. These are direct precedents for asking an agent to do analysis and propose another run. A chat box by itself would add little here.
 
-The more interesting test for Arc is whether the answer to a question can reopen **the same evidence** in the desk, CLI and conversation. The [project brief](README.md) goes further by evaluating the desk itself, changing the author and checking a new desk against frozen evidence. The sources reviewed here do not establish an equivalent end-to-end process. That is a research opportunity, not a claim of market exclusivity.
+The more interesting test for Arc is whether the answer to a question can reopen **the same evidence** in the desk, CLI and conversation. The [project brief](../README.md) goes further by evaluating the desk itself, changing the author and checking a new desk against frozen evidence. The sources reviewed here do not establish an equivalent end-to-end process. That is a research opportunity, not a claim of market exclusivity.
 
 ## Two useful comparisons from customer-service agents
 
@@ -34,7 +34,7 @@ The more interesting test for Arc is whether the answer to a question can reopen
 
 ## A concrete screen for our historical experiment
 
-The [catalog](../src/ui/desk.js) already shows accuracy, time, cost and missed questions. The [workspace](../src/ui/workspace.js) already has recurring misses, repeat markers, keyboard navigation, pinned observations, evidence and rescoring. Keep those. Add one explicit comparison above the grid.
+The [catalog](../../src/ui/desk.js) already shows accuracy, time, cost and missed questions. The [workspace](../../src/ui/workspace.js) already has recurring misses, repeat markers, keyboard navigation, pinned observations, evidence and rescoring. Keep those. Add one explicit comparison above the grid.
 
 **P/H2 compared with C/H2** · P received pasted material without tools. C could run code and ask for data. Both used H2 handles listing IDs and keys. [Setup and evidence](audit.md)
 
@@ -48,7 +48,7 @@ These counts follow from the [audited records](audit.md). Make each nonzero coun
 
 **Open adapt-1.** Show the question once. Under each condition show the repeat, answer, reference, recorded inputs, tool activity and scorer. Line 91 returned 35,555 against 1,635. Line 93 passed after a tool returned 1,635. The archive contradicts the old suggestion that source was missing. It cannot prove what caused the miss. A useful next experiment changes only the supplied breakdown. [Audit evidence](audit.md)
 
-**Keep two actions distinct.** “Compare conditions” follows the selected baseline and candidate even when both fail. “Find a success” may choose a different repeat or condition. The [current selection logic](../src/ui/workspace.js#L325) picks a group before it looks for a matching repeat. Label any substitution and show both repeat numbers. Matching numbers alone do not establish a controlled pair.
+**Keep two actions distinct.** “Compare conditions” follows the selected baseline and candidate even when both fail. “Find a success” may choose a different repeat or condition. The [current selection logic](../../src/ui/workspace.js#L325) picks a group before it looks for a matching repeat. Label any substitution and show both repeat numbers. Matching numbers alone do not establish a controlled pair.
 
 **Let the reviewer challenge the result.** Three [real cases](audit.md) make a better acceptance test than a clean pass/fail example.
 

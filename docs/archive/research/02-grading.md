@@ -4,7 +4,7 @@
 
 ## What the desk can establish today
 
-The [historical reader](../../src/desk/trace.py#L135) recognizes four explicit abstention phrases and retains the original correctness flag. This classifies a response without deciding whether declining was justified. [Rescore](../../../src/runs/worker.py#L105) checks the pinned scorer digest and runs that scorer on a stored answer. It can verify reproducibility. It cannot settle a disagreement about the rule itself. The [study renderer](../../src/ui/views.js#L48) already displays dissent, a useful precedent for a review attached to one answer.
+The [historical reader](../../../src/desk/trace.py#L135) recognizes four explicit abstention phrases and retains the original correctness flag. This classifies a response without deciding whether declining was justified. [Rescore](../../../../src/runs/worker.py#L105) checks the pinned scorer digest and runs that scorer on a stored answer. It can verify reproducibility. It cannot settle a disagreement about the rule itself. The [study renderer](../../../src/ui/views.js#L48) already displays dissent, a useful precedent for a review attached to one answer.
 
 Consider three [audited records](../audit.md). The review questions below apply to a retrospective analysis. Preserve the historical task definitions.
 

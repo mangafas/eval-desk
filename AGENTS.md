@@ -29,16 +29,20 @@ export it added and why composition fell short.
 ## Layout
 
 ```
-src/evaluation/  drivers, attempts, save, seals, verify, judgements, the run command
+src/evaluation/  drivers (arc-pi, model, check), attempts, save, seals and verify,
+                 judgements, the run command and offline runs
 src/desk/        Python behind the evaluation keys and the desk
 src/evidence/    reconciling the historical spike
-src/ui/          the desk page: desk.js, workspace.js, views.js, desk.css
+src/ui/          the desk page: desk.js (catalog, runs, history), workspace.js
+                 (results, usage, definition, regressions, inspector), views.js, desk.css
 keys/            the evaluation keys: source.* and meaning.md
 home.json        their backings, keys and populations, synced after core's
-universes/       evaluation definitions, the workbench, studies, step4
+universes/       evaluation definitions (platform included), the workbench, studies, step4
 evidence/        frozen, sealed published records (tracked)
-trials/          studies, audits and browser checks
-docs/            concepts, configure, attempt, briefs and their history
+trials/          browser checks (journey included), platform runs, the legend check,
+                 desk studies, audits and reviews
+docs/            README (concepts and paths), configure, attempt, briefs,
+                 FLOW-TASKS, and archive/ for the history
 bin/arc          the CLI over the desk home: sync, ask, get, ui, run
 bin/desk         a fresh temporary desk home, synced and opened
 ```

@@ -6,12 +6,12 @@ Shared rules, the attempt contract and the hand-off format are in [README.md](RE
 
 ## Where things stand
 
-[minimum.md](../minimum.md) is the design: a **selection** (which records, at which snapshot, in which unit) and a **measure** (how to compute a value), composed by narrowing, grouping and opening. [composition.md](../research/composition.md) has the worked cases and the reasons behind them. `trials/desk/composition.mjs` is their executable check.
+[minimum.md](../archive/minimum.md) is the design: a **selection** (which records, at which snapshot, in which unit) and a **measure** (how to compute a value), composed by narrowing, grouping and opening. [composition.md](../archive/research/composition.md) has the worked cases and the reasons behind them. `trials/desk/composition.mjs` is their executable check.
 
 - `keys/experiment/source.py` implements `view:"selection"` with `by`, `measures`, `snapshot` and `limit`, and the Usage pane calls it.
 - `src/ui/workspace.js` still computes membership and totals locally: the column filters around lines 54–60, the `failed`/`recurring`/`review` scopes around lines 191–222, and the success-substitution logic around lines 323–360.
-- The same record can be found through Arc but not through the UI. The query `adapt-1|P|H2|1` is reproduced in [06-agent-access.md](../research/06-agent-access.md#reproduce-from-the-repository-root).
-- "Find a success" can silently switch condition or repeat. See [market-research.md](../market-research.md), under *Keep two actions distinct*.
+- The same record can be found through Arc but not through the UI. The query `adapt-1|P|H2|1` is reproduced in [06-agent-access.md](../archive/research/06-agent-access.md#reproduce-from-the-repository-root).
+- "Find a success" can silently switch condition or repeat. See [market-research.md](../archive/market-research.md), under *Keep two actions distinct*.
 
 ## What to build
 
@@ -40,7 +40,7 @@ No new keys, types or link kinds. Measures and selection arguments are additions
 
 ## Acceptance checks
 
-Run from a clean clone at the hand-off commit, with the historical source available as [operate.md](../operate.md) describes, unless noted.
+Run from a clean clone at the hand-off commit, with the historical source available as [operate.md](../archive/operate.md) describes, unless noted.
 
 1. `npm test` passes, including `test/composition.test.ts` and `test/desk.test.ts`.
 2. **Composition still holds.** `node --max-old-space-size=48 --disable-warning=ExperimentalWarning trials/desk/composition.mjs` passes, now running against the shared implementation the desk uses.

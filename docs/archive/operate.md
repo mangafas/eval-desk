@@ -22,7 +22,7 @@ Select the experiment name next to Eval Desk to switch between three tabs.
 - **Run history** separates local runs from rescores. Open saved results
   directly or view a run to inspect its progress and recovery options.
 
-[Configure new evals and open the saved Energy studies](configure.md). Usage follows the visible task and condition selection. Compare the same repeat from the inspector or search separately for a matching answer.
+[Configure new evals and open the saved Energy studies](../configure.md). Usage follows the visible task and condition selection. Compare the same repeat from the inspector or search separately for a matching answer.
 
 ## Evaluation → experiment → task
 
@@ -35,7 +35,7 @@ Expand a goal to see its experiments. Expand an experiment and then
 Tasks to jump straight to a prompt. The task menu in the results header
 follows the visible rows. Pins stay open as you switch tasks.
 
-[Evaluation definitions](../universes/evaluations.json) group experiment
+[Evaluation definitions](../../universes/evaluations.json) group experiment
 arc IDs under a shared title and goal. Add an arc to one group. Otherwise
 its own question serves as its goal. The experiment key reads these
 definitions on each ask. The experiment arc and task ID together identify

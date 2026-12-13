@@ -129,7 +129,8 @@ async function mountWorkspace(page, {data:d, state, save, refresh, judging, guid
 					<select aria-label="Evaluate scope against" data-basis></select>
 					<select aria-label="Baseline" data-baseline></select>
 					<select aria-label="Challenger" data-challenger></select>
-					<span data-difference></span>`}
+					<span data-difference></span>
+					${d.kind === "evaluation" ? '<button data-regressions hidden title="Tasks matched less often by the challenger than the baseline"></button>' : ""}`}
 				</div>
 				<div class="table-scroll"></div>
 				<div class="legend"></div>
@@ -140,6 +141,7 @@ async function mountWorkspace(page, {data:d, state, save, refresh, judging, guid
 				<h2>${esc(d.question)}</h2>${meta(d)}<p>${esc(d.explanation)}</p>
 				${deskViews.outcome(d)}
 				${d.conditions.map(c => `<p><b>${esc(c.name)}</b> ${c.label !== c.name ? esc(c.label) : ""}<br>${esc(c.description)}</p>`).join("")}
+				${d.kind === "evaluation" ? '<section data-definition><p role="status">Reading the definition…</p></section>' : ""}
 				${guide ? '<details id="guide"><summary>Condition guide</summary></details>' : ""}
 				${block("Snapshot", `<code>${esc(d.snapshot)}</code>`)}
 			</div>
@@ -239,6 +241,7 @@ async function mountWorkspace(page, {data:d, state, save, refresh, judging, guid
 			const diff = v.totals.comparison?.[state.metric || "correct"];
 			$("[data-difference]",page).textContent = !diff ? "" : diff.reason ??
 				`${diff.difference > 0 ? "+" : ""}${diff.difference.toLocaleString("en-US",{maximumFractionDigits:6})} ${diff.unit}`;
+			loadRegressions(request);
 		}
 		for (const b of page.querySelectorAll("[data-scope]")) {
 			const scope = b.dataset.scope;
@@ -263,7 +266,7 @@ async function mountWorkspace(page, {data:d, state, save, refresh, judging, guid
 			const active = sort === i;
 			const total = metric ? format(value(c)) : c.correct + "/" + c.attempted;
 			return `<th scope="col" aria-sort="${active ? (state.ascending ? "ascending" : "descending") : "none"}">
-				<button data-sort="${esc(c.name)}" title="${esc(c.label)} · Sort by ${metrics[metric] || "misses"}">${esc(c.name)}${active ? state.ascending ? " ↑" : " ↓" : ""}</button><small><button data-open-count="${esc(c.name)}" data-count="${metric==="disagreement"?"disagreement":""}" title="Open contributing attempts">${total}</button></small></th>`;
+				<button data-sort="${esc(c.name)}" title="${esc(c.name)}${c.label !== c.name ? " · " + esc(c.label) : ""} · Sort by ${metrics[metric] || "misses"}">${c.name.split(/(?=@)/).map(part => `<span class="condition-part">${esc(part)}</span>`).join("")}${active ? state.ascending ? " ↑" : " ↓" : ""}</button><small><button data-open-count="${esc(c.name)}" data-count="${metric==="disagreement"?"disagreement":""}" title="Open contributing attempts">${total}</button></small></th>`;
 		});
 		const choices = v.questions;
 		taskPicker.innerHTML = '<option disabled value="">Tasks (' + v.tasks + ')</option>' + choices.map(q =>
@@ -328,6 +331,35 @@ async function mountWorkspace(page, {data:d, state, save, refresh, judging, guid
 			$("." + (tab === "results" ? "matrix" : tab), page).hidden = tab !== state.tab;
 		}
 		if (state.tab === "usage") showUsage();
+		if (state.tab === "info") showDefinition();
+	}
+
+	// The definition stays a file. The desk shows what evaluationRun and questions report, and never edits it.
+	async function showDefinition() {
+		const node = $("[data-definition]",page);
+		if (!node || node.dataset.loaded) return;
+		node.dataset.loaded = "1";
+		const [plan, asked] = await Promise.all([
+			read({arc:d.arc,key:"evaluationRun",args:{}}), read({arc:d.arc,key:"questions",args:{}})]);
+		if (!node.isConnected) return;
+		const p = plan.value, q = asked.value;
+		if (!p?.conditions || !q) {
+			node.innerHTML = failure(p?.conditions ? asked : plan,"Definition unavailable");
+			return;
+		}
+		const fields = p.fields?.[p.driver] ?? [];
+		const open = p.open ?? [];
+		node.innerHTML = `<h3>Definition · driver <code data-driver>${esc(p.driver)}</code></h3>
+			<p class="meta">Revision <code>${esc(p.revision)}</code> · ${esc(p.repeats)} repeat${p.repeats === 1 ? "" : "s"} per question and condition</p>
+			<table class="data-table" data-conditions><thead><tr><th>Condition</th><th>Driver</th>${fields.map(f => `<th>${esc(f)}</th>`).join("")}<th>Description</th></tr></thead>
+			<tbody>${Object.entries(p.conditions).map(([name,c]) => `<tr data-condition="${esc(name)}"><th scope="row"><code>${esc(name)}</code></th>
+				<td>${esc(c.driver ?? p.driver)}</td>${fields.map(f => `<td>${c[f] == null ? (open.includes(name) ? "set by the grant" : "—") : `<code>${esc(typeof c[f] === "string" ? c[f] : JSON.stringify(c[f]))}</code>`}</td>`).join("")}
+				<td>${esc(c.description)}</td></tr>`).join("")}</tbody></table>
+			${p.requirements ? `<p>Requirements · ${Object.entries(p.requirements).map(([k,r]) => `<b>${esc(k)}</b> (${esc(r.env)}) ${esc(r.description)}`).join(" · ")}</p>` : ""}
+			<h3>Questions · ${Object.keys(q).length}</h3>
+			<div data-questions>${Object.entries(q).map(([id,x]) => `<details data-question="${esc(id)}"><summary><code>${esc(id)}</code> ${esc(x.prompt ?? "")}</summary>
+				${x.command ? `<pre>${esc(x.command)}</pre>` : ""}${x.requires?.length ? `<p>Requires ${esc(x.requires.join(", "))}</p>` : ""}${raw(x)}</details>`).join("")}</div>
+			${block("Definition in Arc",binding(plan) + binding(asked))}`;
 	}
 
 	async function showUsage() {
@@ -539,6 +571,46 @@ async function mountWorkspace(page, {data:d, state, save, refresh, judging, guid
 		$("[data-next]",dialog).onclick = () => openCount(condition,v.nextOffset,count);
 		dialog.scrollTop = 0;
 	}
+	// Regressions compose from experiment: per task, baseline against challenger, where matches fell.
+	let regressions = null;
+	function regressionArgs() {
+		return {view:"selection", judge:d.judge, snapshot:d.snapshot, columns:[state.baseline,state.challenger],
+			baseline:state.baseline, challenger:state.challenger, by:["task"], measures:["correct"], limit:500};
+	}
+	async function loadRegressions(request) {
+		const button = $("[data-regressions]",page);
+		if (!button) return;
+		regressions = null;
+		button.hidden = true;
+		if (!state.baseline || !state.challenger) return;
+		const response = await read({arc:d.arc,key:"experiment",args:regressionArgs()});
+		if (request !== revision || !page.isConnected) return;
+		const v = response.value;
+		if (v?.status !== "ok") return;
+		regressions = {members:v.members, rows:v.rows.filter(r => r.comparison?.correct?.difference < 0), response};
+		button.textContent = "Regressions · " + regressions.rows.length;
+		button.dataset.count = regressions.rows.length;
+		button.hidden = false;
+	}
+	function openRegressions() {
+		const dialog = $("[data-members]",page);
+		if (!dialog.open) dialog.showModal();
+		dialog.innerHTML = `<button data-dismiss>Close</button>
+			<h2>Regressions · ${esc(state.baseline)} → ${esc(state.challenger)}</h2>
+			${regressions.rows.length ? `<ul data-regression-list>${regressions.rows.map(r => `<li><button data-regression="${esc(r.task)}">${esc(r.task)} · ${esc(r.comparison.correct.baseline)} → ${esc(r.comparison.correct.challenger)} matches</button></li>`).join("")}</ul>`
+				: '<p data-regression-list>No regressions. No task matched less often under the challenger.</p>'}
+			<div data-regression-members></div>
+			${block("Regressions in Arc",binding(regressions.response))}`;
+		$("[data-dismiss]",dialog).onclick = () => dialog.close();
+		for (const b of dialog.querySelectorAll("[data-regression]")) b.onclick = async () => {
+			const target = $("[data-regression-members]",dialog);
+			target.innerHTML = '<p role="status">Reading members…</p>';
+			const {value:m} = await read({arc:d.arc,key:"experiment",args:{...regressions.members,where:{task:b.dataset.regression},limit:50}});
+			if (!target.isConnected) return;
+			target.innerHTML = m?.status === "ok" ? m.rows.map(r => `<button style="display:block" data-attempt="${esc(r.id)}" ${r.id ? "" : "disabled"}>${esc(r.task)} · ${esc(r.condition)} #${esc(r.repeat)} · ${esc(r.status)} · ${esc(r.id)}</button>`).join("")
+				: "Members unavailable.";
+		};
+	}
 	function pair() {
 		const columns = state.columns;
 		if (!columns.includes(state.basis)) delete state.basis;
@@ -568,7 +640,8 @@ async function mountWorkspace(page, {data:d, state, save, refresh, judging, guid
 		const b = e.target.closest("button");
 		if (!b) return;
 		const a = b.dataset;
-		if (a.overall) openCount(null,0,a.overall);
+		if ("regressions" in a) { if (regressions) openRegressions(); }
+		else if (a.overall) openCount(null,0,a.overall);
 		else if (a.openCount) openCount(a.openCount,0,a.count || current.selection.count || "attempted");
 		else if (a.attempt || a.row) {
 			b.closest("dialog")?.close();

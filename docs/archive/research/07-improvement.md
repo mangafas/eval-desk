@@ -12,7 +12,7 @@
 
 In [Round 2](../round-2/verdict.md), an independent reviewer added a misleading 344/360 label above filtered rows representing 15/30. The original evaluator counted the correct row markers and accepted the wrong label. A revised check caught the false label and accepted a truthful one. Both versions examined the same underlying product evidence. The improvement belongs to the evaluator. Its parser still depends on the wording it saw.
 
-[arcAuthor already asks](../../../arc-object/author/arcAuthor.md) for distinct scopes to be visible and for a case where they disagree. Repeating that advice adds little. A specific development proposal would require the author to return a verification example for each aggregate, showing the selected records and how the denominator changes after one filter. An extra example costs author time and could encourage overfitting to familiar filters. Reject the proposal if it adds work without helping readers resolve a new ambiguity.
+[arcAuthor already asks](../../../../arc-object/author/arcAuthor.md) for distinct scopes to be visible and for a case where they disagree. Repeating that advice adds little. A specific development proposal would require the author to return a verification example for each aggregate, showing the selected records and how the denominator changes after one filter. An extra example costs author time and could encourage overfitting to familiar filters. Reject the proposal if it adds work without helping readers resolve a new ambiguity.
 
 ## Keep three comparisons separate
 

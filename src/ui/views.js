@@ -101,7 +101,8 @@ var deskViews = (() => {
 	}
 	function integrityPanel(r) {
 		const v = r?.integrity;
-		if (!v || v.state === "ok") return "";
+		if (!v) return "";
+		if (v.state === "ok") return `<div class="integrity" data-integrity="ok" role="note"><b>Evidence ok</b> · verified against its seals</div>`;
 		const title = r.excluded ? "Contaminated · excluded from measures by default" : v.state === "red" ? "Evidence red" : "Evidence unknown";
 		return `<div class="integrity" data-integrity="${esc(r.excluded ? "contaminated" : v.state)}" role="note"><b>${esc(title)}</b>
 			<ul>${v.reasons.map(x => `<li><code>${esc(x.code)}</code> ${esc(x.detail)}</li>`).join("")}</ul></div>`;

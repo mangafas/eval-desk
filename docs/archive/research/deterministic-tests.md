@@ -1,6 +1,6 @@
 # How people run deterministic tests and what Arc should preserve
 
-Research through 12 December 2026 · [Eval Desk](../README.md)
+Research through 12 December 2026 · [Eval Desk](../../README.md)
 
 **Keep the project’s test command. First prove that Arc can explain one run without changing its meaning.** A developer needs to know what actually ran, where it stopped and what to run next. A reviewer needs to know what changed relative to a named baseline. An agent needs the same answers in a small, verifiable result.
 
@@ -12,7 +12,7 @@ There are several choices hiding inside “run tests”. A **runner** executes a
 
 | Decision | Evidence through December | Implication for Arc |
 | --- | --- | --- |
-| Which runner should we understand? | In the [2026 Stack Overflow testing question](https://survey.stackoverflow.co/2026/technology/data/code-test), 10,604 respondents reported extensive work over the preceding year. pytest reached 28.0%, Playwright 24.9%, JUnit 21.4%, Jest 20.8% and Vitest 19.4%. | Recognize the project’s runner. Start with [Node here](../../package.json). For transfer, try a Python project and a browser suite with retries. |
+| Which runner should we understand? | In the [2026 Stack Overflow testing question](https://survey.stackoverflow.co/2026/technology/data/code-test), 10,604 respondents reported extensive work over the preceding year. pytest reached 28.0%, Playwright 24.9%, JUnit 21.4%, Jest 20.8% and Vitest 19.4%. | Recognize the project’s runner. Start with [Node here](../../../package.json). For transfer, try a Python project and a browser suite with retries. |
 | Where should results come from? | [TestMu AI, November 2026](https://www.testmuai.com/research/state-of-ai-in-quality-engineering/) reports 74% using multiple frameworks, with cloud CI runners (31%) and local machines (27%) the leading environments. On a separate autonomy question 22.7% selected fully manual triggers. | Accept evidence from a developer’s shell as well as CI. A manually started suite can still have deterministic assertions. |
 | Where do people investigate? | In the [JetBrains CI/CD Tools Adoption Survey](https://blog.jetbrains.com/teamcity/2026/10/state-of-cicd-2026-report/), 598 respondents overall, respondents could report multiple ways colleagues interact with CI. Web UI reached 64%, vendor CLI 37%, MCP or agent skills combined 28%. | Make the same case addressable in the desk, CLI and an agent conversation. No evidence here that people want to abandon their existing tools. |
 
@@ -52,15 +52,15 @@ A deterministic assertion should return the same verdict for the same relevant i
 
 | Question | Cheapest credible check in Arc | What remains unknown |
 | --- | --- | --- |
-| Does replay dispatch the same work twice? | Use [the faux provider](../../test/faux.ts) and [configured evaluation test](../../test/configured-eval.test.ts). Submit the same authorized slot again and assert that the consumer request count stays at two. | What a live model would choose, and any external effects outside the recorded boundary. |
-| Did the grading rule change? | Read a saved [submission](../../keys/evaluationRun/meaning.md), apply [score](../../keys/score/source.py) offline and compare field verdicts, reference revision and scorer fingerprint. | A changed reference and changed grader together confound the explanation. Hold one fixed. |
-| Does the guide help a model? | Use [scheduled conditions and independent repeats](../configure.md), track failed and missing slots, compare like tasks and report uncertainty. | A repeatable field scorer does not make model behavior deterministic. A retry selected because of failure cannot substitute for a planned trial. |
+| Does replay dispatch the same work twice? | Use [the faux provider](../../../test/faux.ts) and [configured evaluation test](../../../test/configured-eval.test.ts). Submit the same authorized slot again and assert that the consumer request count stays at two. | What a live model would choose, and any external effects outside the recorded boundary. |
+| Did the grading rule change? | Read a saved [submission](../../../keys/evaluationRun/meaning.md), apply [score](../../../keys/score/source.py) offline and compare field verdicts, reference revision and scorer fingerprint. | A changed reference and changed grader together confound the explanation. Hold one fixed. |
+| Does the guide help a model? | Use [scheduled conditions and independent repeats](../../configure.md), track failed and missing slots, compare like tasks and report uncertainty. | A repeatable field scorer does not make model behavior deterministic. A retry selected because of failure cannot substitute for a planned trial. |
 
 The [OpenAI SDK’s scripted interactions](https://openai.github.io/openai-agents-python/testing/) and [Anthropic’s distinctions among trials, transcripts and outcome graders](https://www.anthropic.com/research/demystifying-evals-for-ai-agents) support separating these questions. For Arc, assert durable effects first. Only assert an exact sequence of calls when the sequence is itself part of the contract.
 
 ## What happened in this repository
 
-During review, Node 22.22.3 reported 79/80 passing in 11.2 seconds. The [cross-client test](../../test/round2.test.ts) failed when the CLI tried to resume an operation. [ask.ts](../../../arc-object/src/core/ask.ts) imported an unavailable export from [runners.ts](../../../arc-object/src/core/runners.ts). A focused invocation of another test file hit the same import error. The import changed in the working tree and the next full run passed 80/80 in 11.2 seconds. We lack a frozen first tree. Treat this as a changed-source observation. We cannot attribute recovery or diagnose a flaky test.
+During review, Node 22.22.3 reported 79/80 passing in 11.2 seconds. The [cross-client test](../../../test/round2.test.ts) failed when the CLI tried to resume an operation. [ask.ts](../../../../arc-object/src/core/ask.ts) imported an unavailable export from [runners.ts](../../../../arc-object/src/core/runners.ts). A focused invocation of another test file hit the same import error. The import changed in the working tree and the next full run passed 80/80 in 11.2 seconds. We lack a frozen first tree. Treat this as a changed-source observation. We cannot attribute recovery or diagnose a flaky test.
 
 ### Check 1 · Compare reporters on the same invocation
 
@@ -90,7 +90,7 @@ Both recorded one pass, two failures, one skip and one todo. Both exposed the as
 
 ### Check 2 · Try those meanings in the existing key
 
-I exercised [selection and summary](../../keys/experiment/source.py) directly with synthetic records. This tests the aggregation functions, bypassing ingestion, the UI and the public ask path. There is no claim that the current desk accepts Node reports.
+I exercised [selection and summary](../../../keys/experiment/source.py) directly with synthetic records. This tests the aggregation functions, bypassing ingestion, the UI and the public ask path. There is no claim that the current desk accepts Node reports.
 
 | Baseline | Candidate records | Selected by mixed? | Candidate totals under all |
 | --- | --- | --- | --- |
@@ -135,8 +135,8 @@ for candidate in ("fail", "fail pass", "error pass", "skipped todo"):
 
 ### Fit with Arc
 
-- **Backend** — adapt one existing report in [evidence](../../src/evidence) and calculate comparable counts once in [desk](../../src/desk). Keep setup failures at their actual scope. Group near the backing and page individual records.
-- **Agent and CLI** — try [experiment](../../keys/experiment/meaning.md) for a selection grouped by task, condition and status. Open [observation](../../keys/observation/meaning.md) with its snapshot for the first failure and ordered retry evidence. Keep planned repeats independent of retries. A new type or execution verb has no demonstrated need.
+- **Backend** — adapt one existing report in [evidence](../../../src/evidence) and calculate comparable counts once in [desk](../../../src/desk). Keep setup failures at their actual scope. Group near the backing and page individual records.
+- **Agent and CLI** — try [experiment](../../../keys/experiment/meaning.md) for a selection grouped by task, condition and status. Open [observation](../../../keys/observation/meaning.md) with its snapshot for the first failure and ordered retry evidence. Keep planned repeats independent of retries. A new type or execution verb has no demonstrated need.
 - **Desk** — lead with the failed step, execution scope and first actionable diagnostic. Show the baseline only when identified. Keep CI’s merge policy separate. Test that the same snapshot and case yield the same evidence on every surface.
 
 This is a research proposal. No importer, gate, new key or UI has been installed.

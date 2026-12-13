@@ -47,4 +47,4 @@ For each decision, record the chosen option, strongest objection, deciding evide
 
 ## Verification and limits
 
-The comparison counts above were checked with a fresh local home. The [search check](06-agent-access.md) ran the actual JavaScript filter against CLI results. The [composition](../../test/composition.test.ts) and [worker](../../test/runs.test.ts) suites passed all 12 tests together. These checks cover offline behaviour. The interface review used current source and prior study records. Human usability and paid execution remain open. Vendor capabilities come from public primary sources, without signed-in testing.
+The comparison counts above were checked with a fresh local home. The [search check](06-agent-access.md) ran the actual JavaScript filter against CLI results. The [composition](../../../test/composition.test.ts) and [worker](../../../test/runs.test.ts) suites passed all 12 tests together. These checks cover offline behaviour. The interface review used current source and prior study records. Human usability and paid execution remain open. Vendor capabilities come from public primary sources, without signed-in testing.
