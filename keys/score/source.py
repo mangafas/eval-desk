@@ -5,6 +5,8 @@ from pathlib import Path
 
 
 def matches(value, expected):
+    if isinstance(expected, bool) or isinstance(value, bool):
+        return value is expected
     if isinstance(expected, dict):
         return (isinstance(value, dict) and value.keys() == expected.keys()
                 and all(matches(value[k], v) for k, v in expected.items()))

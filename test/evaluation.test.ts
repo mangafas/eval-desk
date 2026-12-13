@@ -25,7 +25,7 @@ function evaluator(t: TestContext) {
 
 test("discover the evaluation and extract a question without the answer key", t => {
 	const world = evaluator(t);
-	assert.deepEqual(ask(world, "home", "find", { key: "evaluation" }).value, ["energyRisk", "energyTransfer", "energyTransfer2", "warehouse"]);
+	assert.deepEqual(ask(world, "home", "find", { key: "evaluation" }).value, ["energyRisk", "energyTransfer", "energyTransfer2", "platform", "warehouse"]);
 	const definition = ask(world, "energyRisk", "evaluation").value as any;
 	assert.equal(definition.subject, "energy-portfolio");
 	assert.deepEqual(definition.questions, ["jointShock"]);

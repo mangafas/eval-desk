@@ -4,7 +4,8 @@ import { join } from "node:path";
 import { ask, canonical, fingerprint, type Answer } from "arc-object/src/core/ask.ts";
 import { resolveBacking, type World } from "arc-object/src/core/world.ts";
 import type { HomeFile } from "arc-object/src/core/sync.ts";
-import type { Attempt } from "./attempt.ts";
+import type { Attempt, CheckAttempt } from "./attempt.ts";
+import type { CheckRun, Pair } from "./drivers/check.ts";
 import { recordGrade } from "./judgement.ts";
 import { runSession, type Provider } from "./session.ts";
 import { derive, exclusive, limit, read, save, usage, type Caps } from "./save.ts";
@@ -16,6 +17,9 @@ type Slot = Attempt["slot"] & {
 	revision: string;
 	universe?: string;
 	handleForm?: "H1" | "H2" | "H3";
+	driver?: "model" | "check";
+	deskCommit?: string;
+	coreCommit?: string;
 };
 type Grant = Caps & {
 	recover?: (slot: Slot) => Pick<Attempt, "answer" | "state" | "error" | "started" | "elapsedMs">;
@@ -24,6 +28,9 @@ type Grant = Caps & {
 	ids: string[];
 	snapshotRoot?: string;
 	backings?: HomeFile["backings"];
+	/** The commit pair for open check conditions, and the run that clones and executes checks. */
+	pair?: Pair;
+	check?: CheckRun;
 };
 type State = {
 	scorer: string;
@@ -43,8 +50,8 @@ type State = {
 };
 export type Decision = "evaluate" | "abandon" | "resume" | "cancel";
 
-export function schedule(world: World, arc: string) {
-	const answer = ask(world, arc, "evaluationRun", { view: "schedule" });
+export function schedule(world: World, arc: string, pair?: Pair) {
+	const answer = ask(world, arc, "evaluationRun", { view: "schedule", ...(pair ? { pair } : {}) });
 	if (answer.status !== "ok" || !Array.isArray(answer.value))
 		throw new Error(answer.receipt.error ?? "No configurable schedule");
 	return answer.value as unknown as Slot[];
@@ -62,7 +69,7 @@ export function evaluationCommand(world: World, provider: Provider, grant: Grant
 		)
 			throw new Error("Invalid " + key);
 	}
-	const slots = new Map(schedule(world, arc).map((slot) => [slot.id, slot]));
+	const slots = new Map(schedule(world, arc, grant.pair).map((slot) => [slot.id, slot]));
 	if (grant.again) {
 		const next = ask(world, arc, "evaluationRun", { view: "again", id: grant.again });
 		if (next.status !== "ok") throw new Error(next.receipt.error ?? "No repeat");
@@ -207,7 +214,17 @@ export function evaluationCommand(world: World, provider: Provider, grant: Grant
 			try {
 				snapshot();
 				if (decision === "resume") event("resumed");
-				if (!saved) {
+				if (!saved && slot.driver === "check") {
+					if (!grant.check) throw new Error("A check needs a host grant with its repositories");
+					record.state = "running";
+					event("dispatch");
+					const identity = { id, evaluation: arc, revision, slot: { question, condition, repeat } };
+					const attempt: CheckAttempt = await grant.check.attempt(identity, spec, {
+						deskCommit: slot.deskCommit!,
+						coreCommit: slot.coreCommit!,
+					});
+					save(attemptPath(id), attempt);
+				} else if (!saved) {
 					const config = spec.conditions[condition];
 					const draft = slot.universe === undefined ? undefined : spec.universes[slot.universe];
 					const source = draft ? canonical(draft) : "";

@@ -6,7 +6,21 @@ from hashlib import sha256
 from pathlib import Path
 
 
-FIELDS = {"arc-pi": ["universe", "handleForm", "hold"], "model": ["inline"]}
+FIELDS = {"arc-pi": ["universe", "handleForm", "hold"], "model": ["inline"], "check": ["deskCommit", "coreCommit"]}
+COMMIT = re.compile("[0-9a-f]{7,40}")
+
+
+def is_open(config):
+    """A check condition without commits. The grant supplies its pair at run time."""
+    return config.get("driver") == "check" and "deskCommit" not in config and "coreCommit" not in config
+
+
+def instance(name, pair):
+    """The condition an open check condition becomes at one commit pair."""
+    if (not isinstance(pair, dict) or set(pair) != {"deskCommit", "coreCommit"}
+            or not all(isinstance(v, str) and COMMIT.fullmatch(v) for v in pair.values())):
+        raise ValueError("Expected pair {deskCommit, coreCommit} as hex commits")
+    return f"{name}@{pair['deskCommit'][:12]}+{pair['coreCommit'][:12]}", dict(driver="check", **pair)
 
 
 # Frozen records have a read-only index alongside the original definitions.
@@ -93,15 +107,19 @@ def summary(record):
         values = [u.get(k) for u in usage for k in keys]
         return sum(values) if values and None not in values else None
 
+    # A check makes no model request, so its usage is zero rather than unknown.
+    none = not responses and e.get("requests") == 0
+    if none:
+        total = lambda *keys: 0
     costs = [u.get("cost") or {} for u in usage]
-    estimate = (sum(c["total"] for c in costs) if costs and
+    estimate = 0 if none else (sum(c["total"] for c in costs) if costs and
                 all(c.get("total") is not None and not c.get("totalFromProvider") for c in costs) else None)
     opening = usage[0] if usage else {}
     parts = [opening.get(k) for k in ("input", "cacheRead", "cacheWrite")]
     return dict(id=record["id"], at=e.get("started") or next((ev["at"] for ev in record.get("events",[])),None), state=record["state"], error=record.get("error"),
                 caps=record.get("caps"), usage=record.get("usage"), overrun=record.get("overrun"),
                 driver=e.get("subject", {}).get("driver"), condition=record.get("input", {}).get("condition"),
-                openingInput=sum(parts) if None not in parts else None,
+                openingInput=0 if none else sum(parts) if None not in parts else None,
                 uncached=total("input"), cacheWrite=total("cacheWrite"),
                 promptHash=sha256(e["prompt"].encode()).hexdigest() if e.get("prompt") else None,
                 question=e.get("question", record.get("input", {}).get("question")),
@@ -122,8 +140,10 @@ def summary(record):
                 payloads=len(trace["payloads"]) if trace.get("payloads") else None)
 
 
-def schedule(arc, spec, revision, frozen):
+def schedule(arc, spec, revision, frozen, pair=None):
     if frozen:
+        if pair is not None:
+            raise ValueError("A frozen study has no open conditions")
         conditions = {name: dict(universe=name, handleForm="H3") for name in frozen["conditions"]}
         repeats = frozen["repeats"]
     else:
@@ -137,13 +157,32 @@ def schedule(arc, spec, revision, frozen):
             if not isinstance(config, dict):
                 raise ValueError("Invalid condition " + name)
             driver = config.get("driver", spec.get("driver", "arc-pi"))
-            if (not name.strip() or driver not in FIELDS or set(config) - {"driver","description",*FIELDS[driver]}
+            if (not name.strip() or "@" in name or driver not in FIELDS or set(config) - {"driver","description",*FIELDS[driver]}
                     or not isinstance(config.get("inline",""), str)
+                    or driver == "check" and not is_open(dict(config, driver="check")) and not all(
+                        isinstance(config.get(k), str) and COMMIT.fullmatch(config[k]) for k in FIELDS["check"])
                     or driver == "arc-pi" and (config.get("universe") not in spec["universes"]
                         or config.get("handleForm", "H3") not in ("H1","H2","H3")
                         or not isinstance(config.get("hold", []), list)
                         or not all(isinstance(x, str) for x in config.get("hold", [])))):
                 raise ValueError("Invalid condition " + name)
+        checks = [n for n, c in conditions.items() if c.get("driver", spec.get("driver", "arc-pi")) == "check"]
+        if checks and not all(isinstance(q.get("command"), str) and q["command"].strip()
+                              and type(q.get("timeoutMs")) is int and q["timeoutMs"] > 0
+                              and isinstance(q.get("requires", []), list)
+                              and set(q.get("requires", [])) <= set(spec.get("requirements", {}))
+                              for q in spec["questions"].values()):
+            raise ValueError("Each check question needs a command, a positive timeoutMs and known requirements")
+        closed = {}
+        for name, config in conditions.items():
+            config = dict(config, driver=config.get("driver", spec.get("driver", "arc-pi")))
+            if is_open(config):
+                if pair is not None:
+                    named, filled = instance(name, pair)
+                    closed[named] = filled
+            else:
+                closed[name] = config
+        conditions = closed
     if not spec["questions"] or set(spec["questions"]) != set(spec["references"]):
         raise ValueError("Each question needs a reference")
     for repeat in range(1, repeats+1):
@@ -162,10 +201,14 @@ def schedule(arc, spec, revision, frozen):
                 else:
                     identity = json.dumps([arc, revision, question, name, repeat])
                     ident = "eval-" + sha256(identity.encode()).hexdigest()[:32]
+                if "universe" in config:
+                    extra = dict(universe=config["universe"], handleForm=config.get("handleForm", "H3"))
+                elif config.get("driver") == "check":
+                    extra = dict(driver="check", deskCommit=config["deskCommit"], coreCommit=config["coreCommit"])
+                else:
+                    extra = dict(driver="model")
                 yield dict(id=ident, action="evaluate", arc=arc, revision=revision, question=question,
-                           condition=name, repeat=repeat,
-                           **(dict(universe=config["universe"], handleForm=config.get("handleForm", "H3"))
-                              if "universe" in config else dict(driver="model")))
+                           condition=name, repeat=repeat, **extra)
 
 
 def replicate(slot, repeat):
@@ -173,11 +216,27 @@ def replicate(slot, repeat):
     return dict(slot, repeat=repeat, id="eval-" + sha256(identity.encode()).hexdigest()[:32])
 
 
-def extended(root, arc, spec, revision, frozen):
-    slots = list(schedule(arc,spec,revision,frozen))
+def instantiated(arc, spec, revision, actual):
+    """A saved slot of an open check condition at its pair, as the schedule would give it."""
+    name = actual.get("condition", "").split("@")[0]
+    config = spec.get("conditions", {}).get(name)
+    if "@" not in actual.get("condition", "") or not config or not is_open(dict(config, driver=config.get("driver", spec.get("driver")))):
+        return False
+    pair = dict(deskCommit=actual.get("deskCommit"), coreCommit=actual.get("coreCommit"))
+    try:
+        named = instance(name, pair)[0]
+        slots = schedule(arc, dict(spec, conditions={name: config}), revision, {}, pair)
+    except ValueError:
+        return False
+    return named == actual["condition"] and actual in list(slots)
+
+
+def extended(root, arc, spec, revision, frozen, pair=None):
+    slots = list(schedule(arc,spec,revision,frozen,pair))
     yield from slots
     if frozen:
         return
+    saved = []
     for ident in sorted(set(saved_ids(root, frozen)) - {slot["id"] for slot in slots}):
         path = root / ident / "state.json"
         if not path.is_file():
@@ -185,6 +244,12 @@ def extended(root, arc, spec, revision, frozen):
         actual = json.loads(path.read_bytes())["input"]
         if actual["revision"] != revision:
             continue
+        if actual["id"] == ident and actual["repeat"] == 1 and instantiated(arc, spec, revision, actual):
+            slots.append(actual)
+            yield actual
+        else:
+            saved.append((ident, actual))
+    for ident, actual in saved:
         if actual["id"] != ident or actual["repeat"] <= spec.get("repeats",1) or not any(replicate(s,actual["repeat"]) == actual for s in slots):
             raise ValueError("Invalid replicate")
         yield actual
@@ -253,7 +318,7 @@ def verification(directory, arc, spec, revision, frozen, snapshot_root=None):
 
 
 def evaluation_run(arc, id=None, view=None, index=None, other=None, condition=None, question=None, repeat=None,
-                   snapshotRoot=None, **extra):
+                   snapshotRoot=None, pair=None, **extra):
     if extra:
         raise ValueError("Unsupported evaluationRun option")
     attempt = None
@@ -277,6 +342,8 @@ def evaluation_run(arc, id=None, view=None, index=None, other=None, condition=No
         return verification(Path.cwd(), arc, spec, revision, frozen, snapshotRoot)
     if snapshotRoot is not None:
         raise ValueError("snapshotRoot belongs to view=verify")
+    if pair is not None and view != "schedule":
+        raise ValueError("pair belongs to view=schedule")
     if view == "again":
         if frozen or "conditions" not in spec or arc.startswith("trial."):
             raise ValueError("No configurable repeat")
@@ -294,7 +361,7 @@ def evaluation_run(arc, id=None, view=None, index=None, other=None, condition=No
             raise ValueError("Select scheduled inputs by question, condition or positive repeat")
         if frozen or "conditions" not in spec:
             raise ValueError("No configurable schedule")
-        return [slot for slot in extended(root, arc, spec, revision, frozen)
+        return [slot for slot in extended(root, arc, spec, revision, frozen, pair)
                 if all(v is None or slot[k] == v for k,v in
                        (("condition",condition),("question",question),("repeat",repeat)))]
     if any(v is not None for v in (condition, question, repeat)):
@@ -364,9 +431,15 @@ def evaluation_run(arc, id=None, view=None, index=None, other=None, condition=No
                     universes=frozen.get("conditions", []), handleForm="H3",
                     command="Frozen study. Use experiment for totals or view=list for saved runs.")
     if "conditions" in spec:
-        first = next(schedule(arc, spec, revision, frozen))
+        first = next(schedule(arc, spec, revision, frozen), None)
+        driver = spec.get("driver","arc-pi")
+        opened = [n for n, c in spec["conditions"].items() if is_open(dict(c, driver=c.get("driver", driver)))]
+        command = "Use view=schedule with optional question, condition, repeat. Only pass an authorized input unchanged to arc_run."
+        if opened:
+            command += (" " + ", ".join(opened) + " names no commits. Add pair={deskCommit, coreCommit} (full hex commits) to view=schedule"
+                        " to schedule it as <name>@<desk12>+<core12>. From the CLI: bin/arc run " + arc +
+                        " <ids> --desk-commit <ref> --core-commit <ref>, which resolves each ref in the host repositories.")
         return dict(revision=revision, questions=list(spec["questions"]), conditions=spec["conditions"],
-                    driver=spec.get("driver","arc-pi"), fields=FIELDS,
-                    repeats=spec.get("repeats",1), input=first,
-                    command="Use view=schedule with optional question, condition, repeat. Only pass an authorized input unchanged to arc_run.")
+                    driver=driver, fields=FIELDS, open=opened, requirements=spec.get("requirements", {}),
+                    repeats=spec.get("repeats",1), input=first, command=command)
     return dict(revision=revision, questions=list(spec["questions"]), command="Scoring only. No run configured.")

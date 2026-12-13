@@ -1,10 +1,14 @@
 import { createModels, fauxAssistantMessage, fauxProvider } from "@earendil-works/pi-ai";
 import { existsSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
+import { spawnSync } from "node:child_process";
+import { REPO_ROOT as CORE_ROOT } from "arc-object/src/core/world.ts";
+import { DESK_ROOT } from "../root.ts";
 import { DatabaseSync } from "node:sqlite";
 import { ask, canonical, fingerprint } from "arc-object/src/core/ask.ts";
 import type { World } from "arc-object/src/core/world.ts";
 import { evaluationCommand, schedule, type Decision } from "./command.ts";
+import { checkRun, type CheckHost, type Pair } from "./drivers/check.ts";
 import { exclusive, read, save, type Caps } from "./save.ts";
 import { scripted, type Request } from "./scripted.ts";
 
@@ -16,7 +20,7 @@ type Plan = {
 	pauseAfterOne: boolean;
 	versions: { definition: string };
 };
-type Options = Caps & { again?: string; plan?: Plan };
+type Options = Caps & { again?: string; plan?: Plan; pair?: Pair; host?: CheckHost };
 
 // The provider journal is authoritative for scripted timeouts. A resume can
 // collect a finished call, but must never infer the result of a missing one.
@@ -41,9 +45,9 @@ export async function runOffline(
 	const models = createModels();
 	models.setProvider(faux.provider);
 	const model = faux.getModel();
-	const { plan, again, ...caps } = options;
+	const { plan, again, pair, host, ...caps } = options;
 	if (arc.startsWith("trial.") && !plan) throw new Error("Expected a scripted grant");
-	const slots = schedule(world, arc);
+	const slots = schedule(world, arc, pair);
 	if (again) {
 		const next = ask(world, arc, "evaluationRun", { id: again, view: "again" });
 		if (next.status !== "ok") throw new Error(next.receipt.error ?? "No repeat");
@@ -55,10 +59,41 @@ export async function runOffline(
 		const task = plan!.tasks.find((t) => t.id === slot.question)!;
 		return { question: task.question, numbers: task.numbers, condition: slot.condition };
 	}
+	// Checks share one run: its clones live until the run ends, however it ends.
+	const check = slots.some((s) => ids.includes(s.id) && s.driver === "check")
+		? checkRun(host ?? defaultHost(world, arc))
+		: undefined;
+	try {
+		return await dispatchAll(world, arc, ids, caps, decision, { plan, again, pair, check, faux, provider, request, journal, slots });
+	} finally {
+		check?.close();
+	}
+}
+
+async function dispatchAll(
+	world: World,
+	arc: string,
+	ids: string[],
+	caps: Caps,
+	decision: Decision,
+	{ plan, again, pair, check, faux, provider, request, journal, slots }: {
+		plan?: Plan;
+		again?: string;
+		pair?: Pair;
+		check?: ReturnType<typeof checkRun>;
+		faux: ReturnType<typeof fauxProvider>;
+		provider: Parameters<typeof evaluationCommand>[1];
+		request: (slot: ReturnType<typeof schedule>[number]) => Request;
+		journal: string;
+		slots: ReturnType<typeof schedule>;
+	},
+) {
 	const dispatch = evaluationCommand(world, provider, {
 		arc,
 		ids,
 		again,
+		pair,
+		check,
 		...caps,
 		recover: plan
 			? (slot) => {
@@ -107,6 +142,23 @@ export async function runOffline(
 			break;
 	}
 	return results;
+}
+
+/** The host grant for checks: clone from this desk and the arc-object beside it, and supply each requirement whose variable the host sets. */
+function defaultHost(world: World, arc: string): CheckHost {
+	const info = ask(world, arc, "evaluationRun");
+	const requirements =
+		info.status === "ok" ? ((info.value as { requirements?: Record<string, { env: string }> }).requirements ?? {}) : {};
+	const available: Record<string, string> = {};
+	for (const [name, { env }] of Object.entries(requirements)) if (process.env[env]) available[name] = process.env[env]!;
+	return { repositories: { desk: DESK_ROOT, core: CORE_ROOT }, available };
+}
+
+/** A ref in the host's repository, as a full commit. */
+function resolveRef(repository: string, ref: string) {
+	const out = spawnSync("git", ["-C", repository, "rev-parse", "--verify", "--quiet", ref + "^{commit}"], { encoding: "utf8" });
+	if (out.status !== 0) throw new Error("Unknown commit " + ref + " in " + repository);
+	return out.stdout.trim();
 }
 
 export async function offlineCommand(world: World, input: Record<string, unknown>) {
@@ -205,12 +257,17 @@ export async function offlineCommand(world: World, input: Record<string, unknown
 export async function runArgs(world: World, [arc, ...args]: string[]) {
 	const ids: string[] = [];
 	const caps: Caps = {};
+	const refs: { desk?: string; core?: string } = {};
 	let decision: Decision = "evaluate";
 	while (args.length) {
 		const arg = args.shift()!;
 		if (!arg.startsWith("--")) ids.push(arg);
 		else if (arg === "--resume" || arg === "--abandon" || arg === "--cancel") decision = arg.slice(2) as Decision;
-		else {
+		else if (arg === "--desk-commit" || arg === "--core-commit") {
+			const ref = args.shift();
+			if (!ref) throw new Error("Expected a ref after " + arg);
+			refs[arg === "--desk-commit" ? "desk" : "core"] = ref;
+		} else {
 			const value = Number(args.shift());
 			if (arg === "--max-sessions") caps.maxSessions = value;
 			else if (arg === "--max-input-tokens") caps.maxInputTokens = value;
@@ -219,5 +276,9 @@ export async function runArgs(world: World, [arc, ...args]: string[]) {
 		}
 	}
 	if (!arc || !ids.length) throw new Error("Expected an evaluation and scheduled IDs");
-	return runOffline(world, arc, ids, caps, decision);
+	if (!refs.desk !== !refs.core) throw new Error("Give both --desk-commit and --core-commit");
+	const pair = refs.desk
+		? { deskCommit: resolveRef(DESK_ROOT, refs.desk), coreCommit: resolveRef(CORE_ROOT, refs.core!) }
+		: undefined;
+	return runOffline(world, arc, ids, { ...caps, pair }, decision);
 }

@@ -1,0 +1,333 @@
+{
+  "title": "Platform acceptance",
+  "goal": "Does every offline acceptance check from briefs 1-4 still pass at a commit pair of eval-desk and arc-object?",
+  "subject": "eval-desk with arc-object at a commit pair",
+  "driver": "check",
+  "snapshot": {},
+  "scoring": "One point when the check's command exits 0 within its timeout. A timeout or a failed checkout is an execution error. A missing requirement leaves the attempt unknown.",
+  "check": {
+    "folders": {
+      "desk": "eval-desk",
+      "core": "arc-object"
+    },
+    "install": "npm ci --prefer-offline --no-audit --no-fund",
+    "installTimeoutMs": 600000,
+    "prelude": "# Reviewed helpers. Each question's command runs after these, in the eval-desk clone.\nN='node --disable-warning=ExperimentalWarning'\n# tests FILE... [-- PATTERN]: run node tests, optionally those whose name starts with PATTERN. Pass only if at least one ran, none failed and none was skipped.\ntests() { f=$(mktemp); p=''; set -- \"$@\"; files=''; while [ $# -gt 0 ]; do if [ \"$1\" = -- ]; then p=\"$2\"; shift 2; else files=\"$files $1\"; shift; fi; done; if [ -n \"$p\" ]; then $N --test --test-reporter=tap --test-name-pattern=\"^$p\" $files >\"$f\" 2>&1; else $N --test --test-reporter=tap $files >\"$f\" 2>&1; fi; s=$?; grep -E '^(not )?ok |^# (tests|pass|fail|skipped) ' \"$f\" | tail -n 40; [ \"$s\" = 0 ] && grep -q '^# pass [1-9]' \"$f\" && grep -q '^# skipped 0' \"$f\"; }\n# none CMD...: pass when the search finds nothing.\nnone() { \"$@\"; [ $? = 1 ]; }\n# totals: brief 1's published-totals script, its imports moved to arc-object, in a fresh evaluator home.\ntotals() { $N --input-type=module <<'JS'\nimport { mkdtempSync } from \"node:fs\";\nimport { tmpdir } from \"node:os\";\nimport { join } from \"node:path\";\nimport { ask } from \"arc-object/src/core/ask.ts\";\nimport { closeWorld } from \"arc-object/src/core/world.ts\";\nimport { openEvaluator } from \"./src/evaluation/open.ts\";\nconst world = openEvaluator(mkdtempSync(join(tmpdir(), \"platform-totals-\")));\nconst lines = [];\nfor (const arc of [\"energyTransfer\", \"energyTransfer2\", \"energyRisk\"]) {\n  const read = (key, args) => { const a = ask(world, arc, key, args); if (a.status !== \"ok\") throw Error(a.receipt.error); return a.value; };\n  if (arc === \"energyRisk\") for (const { id } of read(\"evaluationRun\", { view: \"list\" })) {\n    const saved = read(\"evaluationRun\", { id }).score;\n    const rescored = read(\"score\", read(\"evaluationRun\", { id, view: \"submission\" }));\n    lines.push([arc, id, saved.points + \"/\" + saved.possible, JSON.stringify(saved) === JSON.stringify(rescored)].join(\" \"));\n  } else for (const r of read(\"experiment\", { view: \"selection\", by: [\"condition\"], measures: [\"points\", \"possible\", \"input\"] }).rows)\n    lines.push([arc, r.condition, r.points + \"/\" + r.possible, r.input].join(\" \"));\n}\ncloseWorld(world);\nconst expected = `energyTransfer broad 24/24 138594\nenergyTransfer selective 24/24 75168\nenergyTransfer2 selective 24/24 63995\nenergyTransfer2 revised 24/24 77249\nenergyRisk energy-evidence-01 0/6 true\nenergyRisk energy-evidence-02 6/6 true\nenergyRisk energy-jointshock-h3 6/6 true\nenergyRisk energy-programmable-01 6/6 true`;\nconsole.log(lines.join(\"\\n\"));\nif (lines.join(\"\\n\") !== expected) { console.error(\"Expected:\\n\" + expected); process.exit(1); }\nJS\n}\n# deskhome: a fresh synced desk home in ARC_DATA_DIR.\ndeskhome() { export ARC_DATA_DIR=$(mktemp -d); $N trials/desk/home.ts > \"$ARC_DATA_DIR/config\" && bin/arc sync \"$ARC_DATA_DIR/config\" >/dev/null; }"
+  },
+  "requirements": {
+    "browser": {
+      "env": "ARC_PLAYWRIGHT",
+      "description": "a Playwright module with Chromium"
+    },
+    "spike": {
+      "env": "ARC_SPIKE_ROOT",
+      "description": "the historical spike source, arc-core/tools/arc-object"
+    },
+    "energyData": {
+      "env": "ARC_EVIDENCE_DATA",
+      "description": "the local data folder holding energy-evaluator"
+    }
+  },
+  "questions": {
+    "b1-npm-test": {
+      "prompt": "Brief 1, check 1. npm test passes.",
+      "command": "npm test",
+      "timeoutMs": 600000
+    },
+    "b1-two-drivers": {
+      "prompt": "Brief 1, check 2 and 3. Two drivers run through one path, and the model subject is bare.",
+      "command": "tests test/configured-eval.test.ts -- 'two drivers, one grant'",
+      "timeoutMs": 120000
+    },
+    "b1-replay": {
+      "prompt": "Brief 1, check 4. Replay is idempotent, sequentially and concurrently.",
+      "command": "tests test/evaluation.test.ts -- 'reject altered inputs before dispatch and replay simultaneous duplicates'",
+      "timeoutMs": 120000
+    },
+    "b1-caps": {
+      "prompt": "Brief 1, check 5. Caps stop dispatch and record why.",
+      "command": "tests test/configured-eval.test.ts -- 'grant caps count all saved response input'",
+      "timeoutMs": 120000
+    },
+    "b1-interrupt": {
+      "prompt": "Brief 1, check 6. Interruption stays explicit until abandoned or resumed.",
+      "command": "tests test/configured-eval.test.ts -- 'a (killed session stays interrupted|reservation from before state files)'",
+      "timeoutMs": 120000
+    },
+    "b1-no-energy": {
+      "prompt": "Brief 1, check 7. Nothing Energy-specific is left in the evaluation path. src/runs no longer exists.",
+      "command": "none grep -rniE 'energy|jointshock|arc-projects' src/evaluation keys/evaluationRun",
+      "timeoutMs": 30000
+    },
+    "b1-totals": {
+      "prompt": "Brief 1, check 8. Published totals hold, read through the shared path. Restated: core imports come from arc-object, the home is a fresh evaluator home.",
+      "command": "totals",
+      "timeoutMs": 120000
+    },
+    "b1-desk-run": {
+      "prompt": "Brief 1, check 9. The desk lists a new evaluation with zero runs and starts one scripted run.",
+      "command": "$N trials/browser/subjects.mjs",
+      "timeoutMs": 180000,
+      "requires": [
+        "browser"
+      ]
+    },
+    "b1-old-paths": {
+      "prompt": "Brief 1, check 10. The old paths are gone. Restated with grep instead of rg.",
+      "command": "test ! -e src/runs && none grep -rlE 'energyCommand|runEnergy|src/runs/worker' src trials test",
+      "timeoutMs": 30000
+    },
+    "b2-integrity-tests": {
+      "prompt": "Brief 2, check 1. test/integrity.test.ts passes, with nothing skipped.",
+      "command": "tests test/integrity.test.ts",
+      "timeoutMs": 120000
+    },
+    "b2-fake-tokens": {
+      "prompt": "Brief 2, check 2. Fake tokens break the seal; a changed cached total breaks derived usage.",
+      "command": "tests test/integrity.test.ts -- 'fake tokens break the seal'",
+      "timeoutMs": 120000
+    },
+    "b2-planted-reference": {
+      "prompt": "Brief 2, check 3. A planted reference is contaminated and excluded.",
+      "command": "tests test/integrity.test.ts -- 'a planted reference is contaminated'",
+      "timeoutMs": 120000
+    },
+    "b2-tool-results": {
+      "prompt": "Brief 2, check 4. Tool results holding a reference are allowed.",
+      "command": "tests test/integrity.test.ts -- 'a sealed attempt verifies, and a tool result'",
+      "timeoutMs": 120000
+    },
+    "b2-changed-byte": {
+      "prompt": "Brief 2, check 5. One changed byte in an answer or a judgement turns verify red.",
+      "command": "tests test/integrity.test.ts -- 'one changed byte'",
+      "timeoutMs": 120000
+    },
+    "b2-missing-trace": {
+      "prompt": "Brief 2, check 6. Missing evidence stays unknown and input reports the unknown count.",
+      "command": "tests test/integrity.test.ts -- 'a deleted trace is unknown'",
+      "timeoutMs": 120000
+    },
+    "b2-fresh-clone": {
+      "prompt": "Brief 2, check 7. A fresh clone with no data folder and an empty HOME reproduces the published totals.",
+      "command": "HOME=$(mktemp -d) totals && tests test/integrity.test.ts -- 'published totals come from tracked evidence'",
+      "timeoutMs": 120000
+    },
+    "b2-retries": {
+      "prompt": "Brief 2, check 8. Retries are counted.",
+      "command": "tests test/integrity.test.ts -- 'failed and retried provider requests'",
+      "timeoutMs": 120000
+    },
+    "b2-missing-scorer": {
+      "prompt": "Brief 2, check 9. A missing scorer source stays visible as unknown.",
+      "command": "tests test/integrity.test.ts -- 'a missing scorer source'",
+      "timeoutMs": 120000
+    },
+    "b2-no-secrets": {
+      "prompt": "Brief 2, check 10. No secrets are tracked in evidence/. Restated with grep instead of rg.",
+      "command": "none grep -rnE 'sk-|Bearer |encrypted_content|refresh_token' evidence/",
+      "timeoutMs": 30000
+    },
+    "b3-judgement-tests": {
+      "prompt": "Brief 3, check 1. test/judgement.test.ts passes, with nothing skipped.",
+      "command": "tests test/judgement.test.ts",
+      "timeoutMs": 300000,
+      "requires": [
+        "spike",
+        "energyData"
+      ]
+    },
+    "b3-energy-migration": {
+      "prompt": "Brief 3, check 2. Migration keeps the published Energy totals, input and original score receipts.",
+      "command": "tests test/judgement.test.ts -- 'published Energy totals'",
+      "timeoutMs": 120000,
+      "requires": [
+        "energyData"
+      ]
+    },
+    "b3-line-96": {
+      "prompt": "Brief 3, check 3, 6 and 9. Line 96 review, panel identity and the line 91 pinned rescore.",
+      "command": "tests test/judgement.test.ts -- 'Step 4 totals, line 96'",
+      "timeoutMs": 180000,
+      "requires": [
+        "spike"
+      ]
+    },
+    "b3-rescore": {
+      "prompt": "Brief 3, check 4, 5 and 7. Rescoring calls no provider, the rubric scorer records its source, and a changed judgement is detected.",
+      "command": "tests test/judgement.test.ts -- 'changed scorer, fixture rubric'",
+      "timeoutMs": 120000
+    },
+    "b3-workbench": {
+      "prompt": "Brief 3, check 9. A workbench run from before brief 3 opens with its original state and events.",
+      "command": "tests test/judgement.test.ts -- 'saved workbench state'",
+      "timeoutMs": 120000
+    },
+    "b3-browser": {
+      "prompt": "Brief 3, check 6 and 8. The reviewer form adds a judgement, the count follows the judge, and Run again stays disabled.",
+      "command": "$N trials/browser/judgements.mjs",
+      "timeoutMs": 240000,
+      "requires": [
+        "browser",
+        "spike"
+      ]
+    },
+    "b3-no-compat": {
+      "prompt": "Brief 3, check 10. The compatibility layer is gone. Restated with grep instead of rg.",
+      "command": "test ! -e src/runs && test ! -e src/evaluation/local.ts && test ! -e src/evaluation/rescore.py && none grep -rnE '\"action\": *\"(start|reconcile)\"|action:\"(start|reconcile)\"' src keys",
+      "timeoutMs": 30000
+    },
+    "b4-tests": {
+      "prompt": "Brief 4, check 1. test/composition.test.ts and test/desk.test.ts pass.",
+      "command": "tests test/composition.test.ts test/desk.test.ts",
+      "timeoutMs": 120000
+    },
+    "b4-composition": {
+      "prompt": "Brief 4, check 2 and 10. Composition holds against the shared implementation, and the 240,000-group stream runs in 48 MiB.",
+      "command": "$N --max-old-space-size=48 trials/desk/composition.mjs",
+      "timeoutMs": 240000,
+      "requires": [
+        "spike"
+      ]
+    },
+    "b4-grid": {
+      "prompt": "Brief 4, check 3. workspace.js computes no membership or totals.",
+      "command": "none grep -nE 'scheduleRows|\\.reduce\\(|const candidates|const sides' src/ui/workspace.js",
+      "timeoutMs": 30000
+    },
+    "b4-browser": {
+      "prompt": "Brief 4, check 4, 6, 7 and 8. The worked cases, search, shared selections and substitution, through the desk.",
+      "command": "$N trials/browser/analysis.mjs",
+      "timeoutMs": 240000,
+      "requires": [
+        "browser",
+        "spike"
+      ]
+    },
+    "b4-input-reversal": {
+      "prompt": "Brief 4, check 5. Through bin/arc ask only, C/H3 uses more input than C/H2 on 12 of 24 tasks, with adapt-6 at 24,851 and 148,188.",
+      "command": "deskhome && node trials/desk/input.mjs",
+      "timeoutMs": 180000,
+      "requires": [
+        "spike"
+      ]
+    },
+    "b4-unseen": {
+      "prompt": "Brief 4, check 9. An unseen question through existing keys: matches and logged Arc errors per setup.",
+      "command": "deskhome && bin/arc ask step4Spike experiment '{\"view\":\"selection\",\"measures\":[\"correct\",\"scheduled\",\"ask_errors\"]}' 2>/dev/null | $N -e '\nconst v = JSON.parse(require(\"fs\").readFileSync(0, \"utf8\"));\nconst got = Object.fromEntries(v.rows.map(r => [r.condition, r.correct + \"/\" + r.scheduled + \" \" + r.ask_errors]));\nconsole.log(JSON.stringify(got));\nconst want = {\"P/H2\": \"56/72 0\", \"C/H2\": \"72/72 0\", \"T/H2\": \"72/72 28\", \"C/H1\": \"72/72 2\", \"C/H3\": \"72/72 0\"};\nif (JSON.stringify(got) !== JSON.stringify(Object.fromEntries(Object.keys(got).map(k => [k, want[k]]))) || Object.keys(got).length !== 5) process.exit(1);\n'",
+      "timeoutMs": 120000,
+      "requires": [
+        "spike"
+      ]
+    }
+  },
+  "references": {
+    "b1-npm-test": {
+      "passed": true
+    },
+    "b1-two-drivers": {
+      "passed": true
+    },
+    "b1-replay": {
+      "passed": true
+    },
+    "b1-caps": {
+      "passed": true
+    },
+    "b1-interrupt": {
+      "passed": true
+    },
+    "b1-no-energy": {
+      "passed": true
+    },
+    "b1-totals": {
+      "passed": true
+    },
+    "b1-desk-run": {
+      "passed": true
+    },
+    "b1-old-paths": {
+      "passed": true
+    },
+    "b2-integrity-tests": {
+      "passed": true
+    },
+    "b2-fake-tokens": {
+      "passed": true
+    },
+    "b2-planted-reference": {
+      "passed": true
+    },
+    "b2-tool-results": {
+      "passed": true
+    },
+    "b2-changed-byte": {
+      "passed": true
+    },
+    "b2-missing-trace": {
+      "passed": true
+    },
+    "b2-fresh-clone": {
+      "passed": true
+    },
+    "b2-retries": {
+      "passed": true
+    },
+    "b2-missing-scorer": {
+      "passed": true
+    },
+    "b2-no-secrets": {
+      "passed": true
+    },
+    "b3-judgement-tests": {
+      "passed": true
+    },
+    "b3-energy-migration": {
+      "passed": true
+    },
+    "b3-line-96": {
+      "passed": true
+    },
+    "b3-rescore": {
+      "passed": true
+    },
+    "b3-workbench": {
+      "passed": true
+    },
+    "b3-browser": {
+      "passed": true
+    },
+    "b3-no-compat": {
+      "passed": true
+    },
+    "b4-tests": {
+      "passed": true
+    },
+    "b4-composition": {
+      "passed": true
+    },
+    "b4-grid": {
+      "passed": true
+    },
+    "b4-browser": {
+      "passed": true
+    },
+    "b4-input-reversal": {
+      "passed": true
+    },
+    "b4-unseen": {
+      "passed": true
+    }
+  },
+  "conditions": {
+    "baseline": {
+      "driver": "check",
+      "description": "The first commits of the split: eval-desk a883ae4 with arc-object a44ed73",
+      "deskCommit": "a883ae4",
+      "coreCommit": "a44ed73"
+    },
+    "candidate": {
+      "driver": "check",
+      "description": "The pair under test, supplied by the grant: view=schedule with pair, or bin/arc run --desk-commit --core-commit"
+    }
+  }
+}

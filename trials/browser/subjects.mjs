@@ -26,11 +26,12 @@ try {
 	await page.getByText("Warehouse access", { exact: true }).first().waitFor();
 	const runs = () => cli("ask", "warehouse", "evaluationRun", '{"view":"list"}');
 	assert.deepEqual(runs(), []);
-	const summary = page.locator(".task-list summary").filter({ hasText: "Runs" });
-	await summary.click();
-	await page.getByRole("button", { name: /Run offline.*guide/ }).click();
-	await page.locator(".task-list p").filter({ hasText: "completed" }).waitFor({ state: "visible" });
-	const status = await page.locator(".task-list p").filter({ hasText: "completed" }).innerText();
+	// Other evaluations stay in the catalog. Act only within Warehouse's run list.
+	const list = page.locator('.task-list[data-key="runs:warehouse"]');
+	await list.locator("summary").filter({ hasText: "Runs" }).click();
+	await list.getByRole("button", { name: /Run offline.*guide/ }).click();
+	await list.locator("p").filter({ hasText: "completed" }).waitFor({ state: "visible" });
+	const status = await list.locator("p").filter({ hasText: "completed" }).innerText();
 	assert.match(status, /completed.*Session limit 1.*input tokens/);
 	assert.equal(runs().length, 1);
 	console.log("Warehouse access · 0 runs →", status);

@@ -48,7 +48,8 @@ export type Caps = { maxSessions?: number; maxInputTokens?: number; maxCostUsd?:
 export function derive(attempt: Pick<Attempt, "responses" | "requests">) {
 	const { responses } = attempt;
 	const requests = attempt.requests ?? responses.length;
-	const answered = responses.length > 0 && requests <= responses.length;
+	// No request means no usage: zero, not unknown. Only an explicit count says so.
+	const answered = requests <= responses.length && (responses.length > 0 || attempt.requests === 0);
 	function sum(values: (number | undefined)[]) {
 		return answered && values.every((v) => Number.isFinite(v) && v! >= 0)
 			? values.reduce<number>((a, b) => a + b!, 0)

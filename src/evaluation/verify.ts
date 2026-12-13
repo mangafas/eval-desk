@@ -252,7 +252,8 @@ export function verifySlots(input: Input): Verdict[] {
 					{ where: "inline material", value: given.inline },
 				];
 				if (opening) sources.push({ where: "opening context", value: opening });
-				else if (record.state === "completed" || responses.length)
+				// A subject that made no model request had no opening context to check.
+				else if (observed !== 0 && (record.state === "completed" || responses.length))
 					flag("unknown", "opening unavailable", "The opening context was not saved, so it could not be checked for reference values.");
 				const hits = leaks(references, sources);
 				if (hits.length) {

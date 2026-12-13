@@ -20,6 +20,9 @@ export type Attempt = {
 		opening: Capture["trace"]["requests"][number];
 		hold?: string[];
 		inline?: string;
+		/** A check's command, from the reviewed definition. */
+		command?: string;
+		requires?: string[];
 	};
 	answer: { raw: string | null; parsed?: Json };
 	asks?: Receipt[];
@@ -31,4 +34,15 @@ export type Attempt = {
 	error: string | null;
 	started: string;
 	elapsedMs: number | null;
+	/** A check's exit code (null when it timed out or never ran) and the last 50 lines of its output. */
+	exitCode?: number | null;
+	output?: string;
 } & ({ trace: Capture["trace"]; traceMissing?: never } | { trace: null; traceMissing: string });
+
+/** A command at a commit pair. No model is involved, so it makes no request and has no responses. */
+export type CheckSubject = {
+	driver: "check";
+	config: { deskCommit: string; coreCommit: string; timeoutMs: number; requires: string[] };
+	sources: Record<string, string>;
+};
+export type CheckAttempt = Omit<Attempt, "subject"> & { subject: CheckSubject };
